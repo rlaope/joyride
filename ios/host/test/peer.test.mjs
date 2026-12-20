@@ -123,6 +123,16 @@ test('WDA failure before video ends the session without starting ffmpeg', async 
   assert.equal(device.calls.at(-1), 'close');
 });
 
+test('item 4: runSession hands signaling an AbortSignal and aborts it on teardown', {timeout:10_000}, async () => {
+  const device = fakeDevice(), video = fakeVideo();
+  let passed;
+  const outcome = await runSession({task:'x', device, video, log() {}, abort:AbortSignal.timeout(300),
+    signal:{exchange:(sdp, options) => { passed = options.signal; return new Promise(() => {}); }}});
+  assert.equal(outcome.reason, 'Stopped');
+  assert.ok(passed instanceof AbortSignal, 'exchange got a signal');
+  assert.equal(passed.aborted, true);
+});
+
 // A real WdaDevice on a fake WDA whose chosen route never answers and whose
 // fetch ignores the abort signal: the worst case for teardown.
 function hungWda(hangOn) {

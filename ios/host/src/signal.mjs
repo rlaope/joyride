@@ -106,17 +106,24 @@ async function readCapped(response, limit, {truncate}) {
 
 // POST the offer to /realtime/sd and return the parsed answer. `credentials`
 // is {token, accountId} or an async function ({refresh}) => {token, accountId};
-// a function gets one refresh retry after a 401.
-export async function exchange(sdp, {credentials, fetch = globalThis.fetch, timeoutMs = 15000, ink = false} = {}) {
+// a function gets one refresh retry after a 401. `signal` cancels the request
+// (the session ended); it then fails with category 'cancelled'.
+export async function exchange(sdp, {credentials, fetch = globalThis.fetch, timeoutMs = 15000, ink = false, signal} = {}) {
   const body = JSON.stringify(offerBody(sdp, {ink}));
   const controller = new AbortController();
   let timedOut = false;
   const timer = setTimeout(() => { timedOut = true; controller.abort(); }, timeoutMs);
+  timer.unref?.();
+  const cancel = () => controller.abort();
+  if (signal?.aborted) cancel();
+  else signal?.addEventListener('abort', cancel, {once: true});
+  const ended = () => timedOut ? new SignalingError(0, 'timeout', 'Skydive ended')
+    : signal?.aborted ? new SignalingError(0, 'cancelled', 'Skydive request cancelled') : null;
   const current = typeof credentials === 'function' ? credentials : async () => credentials;
   try {
     let credential = await current({refresh: false});
     for (let attempt = 0; ; attempt++) {
-      if (timedOut) throw new SignalingError(0, 'timeout', 'Skydive ended');
+      if (ended()) throw ended();
       if (!credential || typeof credential.token !== 'string' || credential.token.trim() === '')
         throw new SignalingError(0, 'signin', 'Sign-in required');
       const headers = {
@@ -131,8 +138,7 @@ export async function exchange(sdp, {credentials, fetch = globalThis.fetch, time
           method: 'POST', headers, body, redirect: 'manual', cache: 'no-store', signal: controller.signal,
         });
       } catch {
-        throw timedOut ? new SignalingError(0, 'timeout', 'Skydive ended')
-          : new SignalingError(0, 'network', 'Skydive request failed');
+        throw ended() ?? new SignalingError(0, 'network', 'Skydive request failed');
       }
       const status = response.status;
       if (status === 401 && attempt === 0 && typeof credentials === 'function') {
@@ -154,8 +160,7 @@ export async function exchange(sdp, {credentials, fetch = globalThis.fetch, time
       try { text = await readCapped(response, ANSWER_LIMIT, {truncate: false}); }
       catch (failure) {
         if (failure instanceof SignalingError) throw failure;
-        throw timedOut ? new SignalingError(0, 'timeout', 'Skydive ended')
-          : new SignalingError(0, 'network', 'Skydive request failed');
+        throw ended() ?? new SignalingError(0, 'network', 'Skydive request failed');
       }
       let parsed;
       try { parsed = JSON.parse(text ?? ''); }
@@ -164,5 +169,6 @@ export async function exchange(sdp, {credentials, fetch = globalThis.fetch, time
     }
   } finally {
     clearTimeout(timer);
+    signal?.removeEventListener('abort', cancel);
   }
 }

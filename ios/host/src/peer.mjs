@@ -45,6 +45,7 @@ export function runSession({task, device, video = {}, signal = {exchange}, crede
   let pc, channel, track, capture, stream, session, picture, size, inputWindow = 1, sequence = 0, settle;
   let reads = Promise.resolve();
   const ended = new Promise(resolve => { settle = resolve; });
+  const signaling = new AbortController();  // cancels an in-flight /realtime/sd at teardown
   const dispatch = createDispatch(device, {picture:() => picture, inputWindow:() => inputWindow});
   const handshake = setTimeout(() => end('Connection timed out'), timing.transport.skydiveHandshakeMs);
   const limit = setTimeout(() => end('Max session length hit', {timedOut:true}), timing.transport.skydiveCallMs);
@@ -60,6 +61,7 @@ export function runSession({task, device, video = {}, signal = {exchange}, crede
     clearTimeout(handshake);
     clearTimeout(limit);
     abort?.removeEventListener('abort', stopped);
+    signaling.abort();
     // Android discards the JS heap; here the kernel's own timers must stop.
     try { session?.stop(); } catch {}
     await stream?.stop().catch(() => {});
@@ -196,7 +198,7 @@ export function runSession({task, device, video = {}, signal = {exchange}, crede
     if (closed) return;
     stage = 'Sign-in or signaling';
     log('Connecting to Skydive');
-    const answer = await signal.exchange(sdp, {credentials, ink:INK});
+    const answer = await signal.exchange(sdp, {credentials, ink:INK, signal:signaling.signal});
     if (closed) return;
     stage = 'Answer';
     await start(answer.id);
