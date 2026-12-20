@@ -123,7 +123,8 @@ test('item 7: --sim/--udid refuse a WDA that runs on another device', async () =
   assert.equal(await main(['--sim', SIM, '--task', 'x'], ok.options), 0);
   assert.equal(ok.runs.length, 1);
   const phone = harness({fetch:wdaOn({name:'iPhone', model:'iPhone', isSimulator:false}),
-    exec:xcrunFake({phones:[{hardwareProperties:{udid:'00008140-000A28111A32801C'}, deviceProperties:{name:'My iPhone'}}]}).exec});
+    exec:xcrunFake({phones:[{hardwareProperties:{udid:'00008140-000A28111A32801C'}, deviceProperties:{name:'My iPhone'},
+      connectionProperties:{tunnelState:'connected'}}]}).exec});
   assert.equal(await main(['--udid', '00008140-000A28111A32801C', '--task', 'x'], phone.options), 0);
 });
 

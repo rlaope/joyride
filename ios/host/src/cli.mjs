@@ -28,6 +28,12 @@ function mjpegFor(wda) {
   return url.href.replace(/\/$/, '');
 }
 
+// A running WDA runner in `launchctl list`: a numeric PID, then the runner's
+// own UIKitApplication label (SideStore may append a team suffix).
+const RUNNER = /^\d+\t\S+\tUIKitApplication:com\.facebook\.WebDriverAgentRunner\.xctrunner(\.[A-Za-z0-9-]+)?(\[|$)/m;
+// devicectl tunnelState values for a phone that can be reached now.
+const REACHABLE = new Set(['connected', 'disconnected']);
+
 function xcrun(args) {
   return new Promise((resolve, reject) => execFile('xcrun', args, {timeout:15000, maxBuffer:16 << 20},
     (error, stdout) => error ? reject(error) : resolve(stdout)));
@@ -42,7 +48,7 @@ export async function checkTarget({sim, udid, wda, fetch, exec = xcrun}) {
   let info;
   try {
     const response = await fetch(new URL('/wda/device/info', wda), {signal:AbortSignal.timeout(3000)});
-    info = (await response.json())?.value;
+    if (response.ok) info = (await response.json())?.value;
   } catch {}
   if (typeof info?.isSimulator !== 'boolean') return `WebDriverAgent at ${wda} did not say which device it runs on`;
   if (sim) {
@@ -58,7 +64,7 @@ export async function checkTarget({sim, udid, wda, fetch, exec = xcrun}) {
       return `WebDriverAgent at ${wda} runs on "${info.name}", not on simulator ${sim} ("${target.name}")`;
     // Booted simulators can share a name; the WDA must then be the only
     // runner among them, and it must run on the one asked for.
-    const runs = async udid => (await exec(['simctl', 'spawn', udid, 'launchctl', 'list'])).includes('WebDriverAgentRunner');
+    const runs = async udid => RUNNER.test(await exec(['simctl', 'spawn', udid, 'launchctl', 'list']));
     try {
       if (!await runs(sim)) return `WebDriverAgent at ${wda} is not running on simulator ${sim}`;
       for (const other of booted.filter(d => d.udid !== sim && d.name === info.name))
@@ -75,9 +81,12 @@ export async function checkTarget({sim, udid, wda, fetch, exec = xcrun}) {
       .filter(d => d.hardwareProperties?.reality !== 'simulated');
   } catch { return 'Could not list iPhones with xcrun devicectl'; }
   const device = phones.find(d => d.hardwareProperties?.udid === udid);
-  // A paired iPhone that is not around is listed as unavailable.
+  // A paired iPhone that is not around is listed as unavailable. The target
+  // must be reachable (a known non-unavailable state); any other phone counts
+  // unless it is known to be away.
   const others = phones.filter(d => d !== device && d.connectionProperties?.tunnelState !== 'unavailable');
-  if (!device) return `iPhone ${udid} is not connected to this Mac`;
+  if (!device || !REACHABLE.has(device.connectionProperties?.tunnelState))
+    return `iPhone ${udid} is not connected to this Mac`;
   // iOS reports a generic name ("iPhone") to apps without the entitlement.
   const name = device.deviceProperties?.name;
   if (name && info.name && info.name !== info.model && info.name !== name)
@@ -93,6 +102,7 @@ export async function checkTarget({sim, udid, wda, fetch, exec = xcrun}) {
 export async function main(argv, {
   run = runSession, credentials = loadCredentials, signIn = login, fetch = globalThis.fetch, exec,
   out = line => console.log(line), err = line => console.error(line), signals = process,
+  makeDevice = options => new WdaDevice(options), exit = code => process.exit(code), forceMs = 2000,
 } = {}) {
   let args;
   try {
@@ -157,9 +167,25 @@ export async function main(argv, {
   const source = async ({refresh}) => refresh ? credentials({refresh:true}) : creds;
 
   const abort = new AbortController();
+  const device = makeDevice({baseUrl:values.wda});
   let interrupts = 0;
+  // A second Ctrl-C forces the exit, but first gives WDA up to forceMs to
+  // answer a pending POST /session and DELETE it, so no session is left behind.
+  const forceStop = async () => {
+    err('Force stop: closing the WDA session first...');
+    const closing = (async () => {
+      await device.creating?.catch(() => {});
+      return device.close();
+    })().catch(() => false);
+    const closed = await Promise.race([closing, new Promise(r => setTimeout(() => r(false), forceMs).unref?.())]);
+    if (!closed) err('Warning: the WDA session may still be open; the next joyride-ios run replaces it');
+    exit(130);
+  };
   const onInterrupt = () => {
-    if (++interrupts > 1) process.exit(130);
+    if (++interrupts > 1) {
+      if (interrupts === 2) forceStop();
+      return;
+    }
     err('Stopping...');
     abort.abort();
   };
@@ -168,7 +194,7 @@ export async function main(argv, {
   try {
     err(`Task: ${values.task}`);
     const outcome = await run({
-      task:values.task, device:new WdaDevice({baseUrl:values.wda}),
+      task:values.task, device,
       video:{mjpegUrl:values.mjpeg ?? mjpegFor(values.wda)},
       credentials:source, abort:abort.signal, log:line => err(line),
     });
