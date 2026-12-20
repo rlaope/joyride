@@ -26,14 +26,17 @@ function fakeDevice() {
 
 // 30 fps synthetic access units, an IDR every 10th; records stop().
 function fakeVideo() {
-  const state = {started:undefined, stopped:false};
+  const state = {started:undefined, starts:[], stopped:false};
   state.start = ({width, height, onAccessUnit}) => {
     state.started = {width, height};
-    let n = 0, ntp = 3_900_000_000_000;
+    state.starts.push({width, height});
+    // One clock across restarts, as startVideo stamps from Date.now().
+    let n = 0;
+    state.ntp ??= 3_900_000_000_000;
     const timer = setInterval(() => {
       const keyframe = n++ % 10 === 0;
       const au = keyframe ? Buffer.concat([nal(7, 8), nal(8, 4), nal(5, 3000)]) : nal(1, 600);
-      ntp += 33;
+      const ntp = state.ntp += 33;
       onAccessUnit({data:timedSample(au, ntp, n * 33000), ntpMs:ntp, keyframe, width, height});
     }, 33);
     return {requestKeyFrame:() => false, async stop() { clearInterval(timer); state.stopped = true; }};
@@ -121,6 +124,43 @@ test('WDA failure before video ends the session without starting ffmpeg', async 
   assert.equal(outcome.reason, 'WDA failed');
   assert.equal(video.started, undefined);
   assert.equal(device.calls.at(-1), 'close');
+});
+
+test('item 6: a rotation restarts video at the new size, remaps points and retires the old window', {timeout:20_000}, async () => {
+  const server = fakeServer(), device = fakeDevice(), video = fakeVideo();
+  device.window = {width:402, height:874};
+  device.windowSize = async function () { this.calls.push('size'); return {...this.window}; };
+  const ended = runSession({task:'Rotate', device, video, signal:server, log() {}});
+  try {
+    await server.accept();
+    assert.deepEqual(video.starts, [{width:540, height:1174}]);
+    await server.until(() => server.frames.count > 2, 15000, 'portrait frames');
+    const portrait = server.frames.latest;  // a picture of the old window
+    device.window = {width:874, height:402};  // the app turns to landscape
+    await server.until(() => video.starts.length === 2, 5000, 'video restart');
+    assert.deepEqual(video.starts[1], {width:1174, height:540});
+    assert.deepEqual(device.size, {width:874, height:402});
+    // A command aimed at the portrait picture is refused: no tap.
+    const mark = server.received.length;
+    server.send({type:'computer.commands', batch_seq:0, updates:[
+      {op:'ready', command_id:'old', input_video_capture_ntp_ms:portrait, command:move(270, 587)},
+      {op:'ready', command_id:'oldc', input_video_capture_ntp_ms:portrait, command:click}]});
+    const stale = await server.until(() => {
+      const all = server.received.slice(mark).filter(e => e.type === 'computer.command.results').flatMap(e => e.results);
+      return all.length >= 2 && all;
+    }, 15000, 'stale results');
+    assert.ok(stale.every(r => r.status !== 'succeeded'), JSON.stringify(stale));
+    assert.equal(device.calls.filter(c => c[0] === 'tap').length, 0);
+    // The centre of the new picture lands on the centre of the new window.
+    const {results} = await server.commands(1, [['m', move(587, 270)], ['c', click]]);
+    assert.deepEqual(results.map(r => r.status), ['succeeded', 'succeeded']);
+    const taps = device.calls.filter(c => c[0] === 'tap');
+    assert.equal(taps.length, 1);
+    assert.ok(Math.abs(taps[0][1] - 437) < 1e-9 && Math.abs(taps[0][2] - 201) < 1e-9, String(taps[0]));
+    await server.commands(2, [['h', hangup]]);
+    assert.equal((await ended).ok, true);
+    assert.equal(device.calls.at(-1), 'close');
+  } finally { await server.close(); }
 });
 
 test('item 4: runSession hands signaling an AbortSignal and aborts it on teardown', {timeout:10_000}, async () => {

@@ -92,10 +92,15 @@ export class WdaDevice {
     const id = created.sessionId ?? created.value?.sessionId;
     if (typeof id !== 'string' || !id) throw Error('WDA returned no session id');
     this.session = id;
+    this.size = await this.windowSize();
+    return this.size;
+  }
+
+  /** Current window size in points; it swaps when the app rotates. */
+  async windowSize() {
     const {value} = await this.request('GET', this.sessionPath('/window/size'));
     if (!(value?.width > 0 && value?.height > 0)) throw Error('WDA returned no window size');
-    this.size = {width:value.width, height:value.height};
-    return this.size;
+    return {width:value.width, height:value.height};
   }
 
   tap(x, y) { return this.post('/wda/tap', {x, y}); }

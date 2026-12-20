@@ -28,6 +28,7 @@ const MAX_MESSAGE = 65536;  // SkydivePeer listener.onMessage
 const FPS = 30;
 const INK = false;          // no overlay surface on iOS: skydive_ink answers false
 const OPEN_GRACE_MS = 3000; // teardown waits at most this long for an in-flight WDA open
+const WINDOW_POLL_MS = 1000; // how often the WDA window size is read to see a rotation
 
 /**
  * Run one session to its end. Resolves after teardown (WDA session closed,
@@ -43,6 +44,7 @@ export function runSession({task, device, video = {}, signal = {exchange}, crede
   if (typeof task !== 'string' || !task.trim()) throw Error('A typed task is required');
   let closed = false, live = false, keyed = false, stage = 'WDA';
   let pc, channel, track, capture, stream, session, picture, size, inputWindow = 1, sequence = 0, settle;
+  let shownWindow, generation = 0, poll;
   let reads = Promise.resolve();
   const ended = new Promise(resolve => { settle = resolve; });
   const signaling = new AbortController();  // cancels an in-flight /realtime/sd at teardown
@@ -60,6 +62,7 @@ export function runSession({task, device, video = {}, signal = {exchange}, crede
   async function teardown(outcome) {
     clearTimeout(handshake);
     clearTimeout(limit);
+    clearTimeout(poll);
     abort?.removeEventListener('abort', stopped);
     signaling.abort();
     // Android discards the JS heap; here the kernel's own timers must stop.
@@ -132,9 +135,11 @@ export function runSession({task, device, video = {}, signal = {exchange}, crede
     // The far decoder needs SPS/PPS + IDR first; ffmpeg emits one each second.
     if (closed || !live || (!keyed && !keyframe)) return;
     keyed = true;
-    // A new picture geometry is a new input window, like Android rotation.
-    const resized = size && (size.width !== width || size.height !== height);
-    if (resized) inputWindow++;
+    // A new picture geometry is a new input window, like Android rotation;
+    // rotate() has already opened one when it saw the window turn.
+    if (size && (size.width !== width || size.height !== height) && shownWindow === inputWindow) inputWindow++;
+    const resized = shownWindow !== undefined && shownWindow !== inputWindow;
+    shownWindow = inputWindow;
     size = {width, height};
     const meta = {input_window:inputWindow, frame_id:ntpMs, input_video_capture_ntp_ms:ntpMs, width, height};
     // One kernel read at a time, in order, as the single SkydiveCalls queue runs them.
@@ -149,6 +154,42 @@ export function runSession({task, device, video = {}, signal = {exchange}, crede
     sequence = out.sequence;
     try { for (const packet of out.packets) track.writeRtp(packet); }
     catch { end('Video encoding failed'); }
+  }
+
+  // One ffmpeg per window geometry; units from a replaced one are dropped.
+  function startCapture(want) {
+    const gen = ++generation;
+    keyed = false;
+    capture = (video.start ?? startVideo)({mjpegUrl:video.mjpegUrl ?? 'http://127.0.0.1:9100', ...want, fps:FPS,
+      ffmpeg:video.ffmpeg, onAccessUnit:unit => { if (gen === generation) frame(unit); },
+      onError:() => { if (gen === generation) end('Video encoding failed'); }});
+  }
+
+  // SkydivePeer.resize(): when the app turns, scale points to the new window
+  // at once, retire every command aimed at the old picture (new input window,
+  // forgotten pictures) and re-encode at the new capture size.
+  async function rotate(next) {
+    inputWindow++;
+    device.size = next;
+    reads = reads.then(() => { if (!closed) stream?.redirect({forgetPictures:true}); }).catch(finish);
+    const old = capture;
+    generation++;
+    // capture stays the old one until it is gone, so teardown still reaps it.
+    await old?.stop().catch(() => {});
+    if (closed) return;
+    startCapture(captureSize(next.width, next.height));
+  }
+  // A cheap GET about once a second; the window size swaps when the app rotates.
+  function watchWindow() {
+    if (!device.windowSize) return;
+    poll = setTimeout(async () => {
+      if (closed) return;
+      // A failed poll is only retried: commands surface a WDA that is gone.
+      const next = await device.windowSize().catch(() => undefined);
+      const now = device.size;
+      if (!closed && next && now && (next.width !== now.width || next.height !== now.height)) await rotate(next);
+      if (!closed) watchWindow();
+    }, WINDOW_POLL_MS);
   }
 
   const opening = (async () => {
@@ -170,8 +211,8 @@ export function runSession({task, device, video = {}, signal = {exchange}, crede
     stage = 'Video';
     // Encode from now on: the first access unit can take seconds. Nothing is
     // sent before `ready`.
-    capture = (video.start ?? startVideo)({mjpegUrl:video.mjpegUrl ?? 'http://127.0.0.1:9100', ...want, fps:FPS,
-      ffmpeg:video.ffmpeg, onAccessUnit:frame, onError:() => end('Video encoding failed')});
+    startCapture(want);
+    watchWindow();
     stage = 'WebRTC';
     pc = new RTCPeerConnection(peerConfig);
     pc.connectionStateChange.subscribe(state => {
