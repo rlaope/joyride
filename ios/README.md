@@ -80,8 +80,10 @@ joyride-ios login
 ```sh
 cd ios/host
 node --test test/*.test.mjs                                  # unit tests, no device needed
-JOYRIDE_IOS_LIVE=1 node --test test/*.test.mjs               # also the live simulator tests (WDA running)
+npm run test:live                                            # also the live simulator tests (WDA running), one file at a time
 JOYRIDE_IOS_LIVE=1 node --test test/e2e-loopback.test.mjs    # live loopback, no ChatGPT account
 ```
+
+The live tests share the simulator's single WDA session and MJPEG stream, so `test:live` runs them serially (`--test-concurrency=1`).
 
 The loopback test puts a local WebRTC peer in place of the Skydive server. That peer decodes the H.264 the host sends, then issues a kernel `move` and `click` on the Safari icon in the simulator's dock. The test then checks that Safari came to the front, which proves the click became a WDA tap.
