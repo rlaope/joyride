@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install Joyride Agent on iPhone</title>
+<link rel="icon" href="../icon.svg">
+<style>
+  :root { color-scheme: light dark; --tint: #206df3; }
+  body { font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; }
+  header { display: flex; align-items: center; gap: 16px; }
+  header img { width: 64px; height: 64px; border-radius: 14px; }
+  h1 { margin: 0; font-size: 28px; }
+  .lede { margin-top: 4px; opacity: .75; }
+  .qrs { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 24px; margin: 28px 0; }
+  figure { margin: 0; padding: 16px; border: 1px solid rgba(127,127,127,.3); border-radius: 16px; text-align: center; }
+  figure img { width: 100%; max-width: 280px; background: #fff; border-radius: 8px; }
+  figcaption { margin-top: 8px; font-weight: 600; }
+  figure a { display: block; margin-top: 6px; font-size: 14px; word-break: break-all; }
+  a { color: var(--tint); }
+  .button { display: inline-block; padding: 10px 18px; border-radius: 10px; background: var(--tint); color: #fff; text-decoration: none; font-weight: 600; }
+  code { font: 14px ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .note { padding: 12px 16px; border-radius: 12px; background: rgba(32,109,243,.1); }
+</style>
+</head>
+<body>
+<header>
+  <img src="icon.png" alt="">
+  <div>
+    <h1>Joyride Agent for iPhone</h1>
+    <div class="lede">The on-phone half of Joyride. Your Mac runs the Skydive host and drives it.</div>
+  </div>
+</header>
+
+<p class="note">You need <a href="https://sidestore.io">SideStore</a> (or AltStore) on the iPhone first. It signs the agent with your own Apple ID, so no App Store and no Xcode build are needed.</p>
+
+<div class="qrs">
+  <figure>
+    <img src="qr-source.svg" alt="QR code: add the Joyride source to SideStore">
+    <figcaption>Add the source to SideStore</figcaption>
+    <a href="sidestore://source?url=https://github.com/rlaope/joyride/releases/latest/download/source.json">sidestore://source?url=https://github.com/rlaope/joyride/releases/latest/download/source.json</a>
+  </figure>
+  <figure>
+    <img src="qr-altstore.svg" alt="QR code: add the Joyride source to AltStore">
+    <figcaption>Add the source to AltStore</figcaption>
+    <a href="altstore://source?url=https://github.com/rlaope/joyride/releases/latest/download/source.json">altstore://source?url=https://github.com/rlaope/joyride/releases/latest/download/source.json</a>
+  </figure>
+</div>
+
+<p>Scan with the iPhone camera, or tap a link on the iPhone. Then open <b>Joyride</b> in the app's Sources and install <b>Joyride Agent</b>.
+Want to install the IPA once, without adding a source? Use <a href="sidestore://install?url=https://github.com/rlaope/joyride/releases/latest/download/JoyrideAgent.ipa">this SideStore install link</a> (<a href="qr-install.svg">QR</a>).</p>
+
+<p><a class="button" href="https://github.com/rlaope/joyride/releases/latest/download/JoyrideAgent.ipa">Download JoyrideAgent.ipa</a>
+&nbsp;<a href="https://github.com/rlaope/joyride/releases/latest/download/JoyrideAgent.ipa.sha256">sha256</a>
+&nbsp;<a href="https://github.com/rlaope/joyride/releases/latest/download/source.json">source.json</a></p>
+<p>The IPA is WebDriverAgent, built unsigned from source by this repo's GitHub Actions. SideStore signs it on your phone.</p>
+
+<h2>After install</h2>
+<ol>
+  <li><b>Turn on Developer Mode:</b> Settings → Privacy &amp; Security → Developer Mode, then restart when asked. The agent is an XCTest runner, and iOS only starts those in Developer Mode.</li>
+  <li><b>Connect to the Mac:</b> plug the iPhone in by USB, unlock it and tap <b>Trust This Computer</b>. Then on the Mac run <code>ios/wda/run-installed.sh</code>. It starts the agent with go-ios, so no Xcode is needed.</li>
+  <li><b>Run joyride-ios:</b> <code>node ios/host/src/cli.mjs --udid &lt;UDID&gt; --task "..."</code></li>
+</ol>
+<p>A free Apple ID signature lasts 7 days. Refresh in SideStore before then. Full guide: <a href="https://github.com/rlaope/joyride/blob/main/ios/INSTALL.md">ios/INSTALL.md</a>.</p>
+</body>
+</html>
