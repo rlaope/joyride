@@ -150,7 +150,7 @@ export async function exchange(sdp, {credentials, fetch = globalThis.fetch, time
         let detail = null;
         if (status === 400) {
           try { detail = await readCapped(response, DETAIL_LIMIT, {truncate: true}); }
-          catch { throw new SignalingError(400, 'unreadable', 'Skydive rejected the offer'); }
+          catch { throw ended() ?? new SignalingError(400, 'unreadable', 'Skydive rejected the offer'); }
         } else {
           response.body?.cancel().catch(() => {});
         }

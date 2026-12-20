@@ -178,6 +178,24 @@ test('item 4: an AbortSignal cancels the request and the timer never holds the p
   assert.equal(deadline.h.hasRef(), false);
 });
 
+test('fix2 item 3: an abort while a 400 body is read is cancelled, not unreadable', {timeout: 5000}, async () => {
+  const controller = new AbortController();
+  const fetch = async (url, init) => new Response(new ReadableStream({
+    start(c) {
+      c.enqueue(new TextEncoder().encode('{"error":'));
+      init.signal.addEventListener('abort', () => c.error(init.signal.reason), {once: true});
+    },
+  }), {status: 400});
+  const pending = exchange(SDP, {credentials: CREDS, fetch, timeoutMs: 60_000, signal: controller.signal});
+  await new Promise((r) => setTimeout(r, 20));
+  controller.abort();
+  await assert.rejects(pending, (e) => e instanceof SignalingError && e.category === 'cancelled');
+  // A 400 body that fails on its own is still unreadable.
+  const broken = async () => new Response(new ReadableStream({start(c) { c.error(Error('reset')); }}), {status: 400});
+  await assert.rejects(exchange(SDP, {credentials: CREDS, fetch: broken}),
+    (e) => e.status === 400 && e.category === 'unreadable');
+});
+
 test('exchange requires a token', async () => {
   const {fetch, calls} = fakeFetch(() => json(ANSWER));
   await assert.rejects(exchange(SDP, {credentials: {token: ' '}, fetch}), (e) => e.category === 'signin');
