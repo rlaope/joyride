@@ -35,24 +35,49 @@ export class WdaError extends Error {
 }
 
 export class WdaDevice {
-  constructor({baseUrl = 'http://127.0.0.1:8100', fetch = globalThis.fetch} = {}) {
+  // Every request has a deadline (session creation can take longer while WDA
+  // attaches to the app); abort() cancels whatever is in flight at teardown.
+  constructor({baseUrl = 'http://127.0.0.1:8100', fetch = globalThis.fetch, timeoutMs = 15000, createTimeoutMs = 30000} = {}) {
     this.baseUrl = baseUrl.replace(/\/+$/, '');
     this.fetch = fetch;
+    this.timeoutMs = timeoutMs;
+    this.createTimeoutMs = createTimeoutMs;
     this.session = undefined;
     this.size = undefined;
+    this.inflight = new AbortController();
   }
 
-  async request(method, path, body) {
-    const response = await this.fetch(this.baseUrl + path, {
-      method,
-      headers: body === undefined ? undefined : {'content-type':'application/json'},
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
-    const text = await response.text();
-    let json;
-    try { json = text ? JSON.parse(text) : {}; } catch { json = {}; }
-    if (!response.ok || json.value?.error) throw new WdaError(path, response.status, json.value);
-    return json;
+  /** Fail every request in flight now; later requests (close) still run. */
+  abort() {
+    this.inflight.abort(Error('WDA request cancelled'));
+    this.inflight = new AbortController();
+  }
+
+  async request(method, path, body, {timeoutMs = this.timeoutMs} = {}) {
+    const signal = AbortSignal.any([AbortSignal.timeout(timeoutMs), this.inflight.signal]);
+    // Race the signal too: the deadline must hold even if fetch ignores it.
+    const aborted = new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason), {once:true}));
+    aborted.catch(() => {});
+    const exchange = (async () => {
+      const response = await this.fetch(this.baseUrl + path, {
+        method, signal,
+        headers: body === undefined ? undefined : {'content-type':'application/json'},
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      const text = await response.text();
+      let json;
+      try { json = text ? JSON.parse(text) : {}; } catch { json = {}; }
+      if (!response.ok || json.value?.error) throw new WdaError(path, response.status, json.value);
+      return json;
+    })();
+    exchange.catch(() => {});
+    try {
+      return await Promise.race([exchange, aborted]);
+    } catch (error) {
+      if (!signal.aborted || error instanceof WdaError) throw error;
+      throw Error(signal.reason?.name === 'TimeoutError' ? `WDA ${path} timed out after ${timeoutMs} ms`
+        : `WDA ${path} cancelled`);
+    }
   }
 
   sessionPath(path) {
@@ -63,7 +88,7 @@ export class WdaDevice {
   post(path, body = {}) { return this.request('POST', this.sessionPath(path), body); }
 
   async open() {
-    const created = await this.request('POST', '/session', {capabilities:{alwaysMatch:{}}});
+    const created = await this.request('POST', '/session', {capabilities:{alwaysMatch:{}}}, {timeoutMs:this.createTimeoutMs});
     const id = created.sessionId ?? created.value?.sessionId;
     if (typeof id !== 'string' || !id) throw Error('WDA returned no session id');
     this.session = id;
@@ -119,10 +144,19 @@ export class WdaDevice {
       mjpegServerFramerate:fps, mjpegScalingFactor:scale, mjpegServerScreenshotQuality:quality}});
   }
 
+  // The id is forgotten only once WDA confirms the DELETE, so a failed close
+  // is reported (false) and the next close() tries again.
   async close() {
     const id = this.session;
-    this.session = undefined;
-    if (id) await this.request('DELETE', `/session/${id}`).catch(() => {});
+    if (!id) return true;
+    try {
+      await this.request('DELETE', `/session/${id}`);
+    } catch (error) {
+      console.error(`Warning: WDA session ${id} was not closed: ${error.message}`);
+      return false;
+    }
+    if (this.session === id) this.session = undefined;
+    return true;
   }
 }
 

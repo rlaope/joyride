@@ -27,6 +27,7 @@ export const peerConfig = {iceServers:[], iceUseDefaultStunServer:false, bundleP
 const MAX_MESSAGE = 65536;  // SkydivePeer listener.onMessage
 const FPS = 30;
 const INK = false;          // no overlay surface on iOS: skydive_ink answers false
+const OPEN_GRACE_MS = 3000; // teardown waits at most this long for an in-flight WDA open
 
 /**
  * Run one session to its end. Resolves after teardown (WDA session closed,
@@ -71,8 +72,13 @@ export function runSession({task, device, video = {}, signal = {exchange}, crede
     }
     await pc?.close().catch(() => {});
     await capture?.stop().catch(() => {});
-    // A WDA session can still be in creation. Close it once that settles.
-    await opening.catch(() => {});
+    // A WDA request can still be in flight (session creation, home, settings).
+    // Cancel it, give opening a bounded moment to settle so a session that was
+    // just created is known, then close it; a hung WDA must not hold teardown.
+    device.abort?.();
+    let grace;
+    await Promise.race([opening.catch(() => {}), new Promise(r => { grace = setTimeout(r, OPEN_GRACE_MS); })]);
+    clearTimeout(grace);
     await device.close().catch(() => {});
     settle(outcome);
   }

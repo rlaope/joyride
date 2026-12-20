@@ -222,6 +222,55 @@ test('a WDA failure is reported as false, not thrown', async (t) => {
   assert.equal(await dispatch('click', {x:1, y:1, mouse_button:'left', input_window:1}), false);
 });
 
+test('item 3: every WDA request has a deadline and abort() cancels what is in flight', {timeout:5000}, async () => {
+  // A WDA that never answers, and a fetch that ignores its signal.
+  const hung = () => new Promise(() => {});
+  const device = new WdaDevice({fetch:hung, timeoutMs:50, createTimeoutMs:80});
+  let t = Date.now();
+  await assert.rejects(device.open(), /WDA \/session timed out after 80 ms/);
+  assert.ok(Date.now() - t < 1000);
+  device.session = 'S1';
+  t = Date.now();
+  await assert.rejects(device.tap(1, 1), /timed out after 50 ms/);
+  assert.ok(Date.now() - t < 1000);
+  const slow = new WdaDevice({fetch:hung, timeoutMs:60_000});
+  slow.session = 'S1';
+  const pending = slow.post('/wda/tap', {x:1, y:1});
+  slow.abort();
+  await assert.rejects(pending, /cancelled/);
+  // The signal reaches fetch, so a real request is torn down too.
+  let seen;
+  const probe = new WdaDevice({fetch:async (u, {signal}) => { seen = signal; return {ok:true, status:200, text:async () => '{}'}; }});
+  await probe.home();
+  assert.ok(seen instanceof AbortSignal);
+});
+
+test('item 3: a failed DELETE keeps the session id, warns, returns false; close() retries', {timeout:5000}, async (t) => {
+  const warnings = [];
+  t.mock.method(console, 'error', line => warnings.push(line));
+  const deletes = [];
+  let fail = true;
+  const device = new WdaDevice({fetch:async (url, {method}) => {
+    const path = new URL(url).pathname;
+    if (method === 'POST') return {ok:true, status:200, text:async () => '{"sessionId":"S1"}'};
+    if (method === 'GET') return {ok:true, status:200, text:async () => '{"value":{"width":402,"height":874}}'};
+    deletes.push(path);
+    return fail ? {ok:false, status:503, text:async () => '{"value":{"error":"unavailable"}}'}
+      : {ok:true, status:200, text:async () => '{}'};
+  }});
+  await device.open();
+  assert.equal(await device.close(), false);
+  assert.equal(device.session, 'S1');
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /S1 was not closed: .*503/);
+  fail = false;
+  assert.equal(await device.close(), true);
+  assert.deepEqual(deletes, ['/session/S1', '/session/S1']);
+  assert.equal(device.session, undefined);
+  assert.equal(await device.close(), true);
+  assert.equal(deletes.length, 2);
+});
+
 test('activeApp and configureStream', async () => {
   const {wda, device} = await setup();
   assert.equal(await device.activeApp(), 'com.apple.Preferences');

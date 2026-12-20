@@ -4,6 +4,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {RTCPeerConnection} from 'werift';
 import {peerConfig, runSession} from '../src/peer.mjs';
+import {WdaDevice} from '../src/device.mjs';
 import {SignalingError} from '../src/signal.mjs';
 import {timedSample} from '../src/h264.mjs';
 import {click, fakeServer, hangup, move} from './peer-server.mjs';
@@ -120,4 +121,38 @@ test('WDA failure before video ends the session without starting ffmpeg', async 
   assert.equal(outcome.reason, 'WDA failed');
   assert.equal(video.started, undefined);
   assert.equal(device.calls.at(-1), 'close');
+});
+
+// A real WdaDevice on a fake WDA whose chosen route never answers and whose
+// fetch ignores the abort signal: the worst case for teardown.
+function hungWda(hangOn) {
+  const calls = [];
+  const fetch = (url, {method}) => {
+    const path = new URL(url).pathname;
+    calls.push(method + ' ' + path);
+    const reply = obj => Promise.resolve({ok:true, status:200, text:async () => JSON.stringify(obj)});
+    if (hangOn(method, path)) return new Promise(() => {});
+    if (method === 'POST' && path === '/session') return reply({sessionId:'S1'});
+    if (path.endsWith('/window/size')) return reply({value:{width:402, height:874}});
+    return reply({value:null});
+  };
+  return {calls, device:new WdaDevice({fetch, timeoutMs:60_000, createTimeoutMs:60_000})};
+}
+
+test('item 3: teardown is bounded when a WDA request hangs during opening', {timeout:10_000}, async () => {
+  for (const [what, hangOn, deletes] of [
+    ['POST /session', (m, p) => m === 'POST' && p === '/session', 0],
+    ['GET window/size', (m, p) => p.endsWith('/window/size'), 1],
+    ['POST /wda/homescreen', (m, p) => p === '/wda/homescreen', 1],
+  ]) {
+    const {calls, device} = hungWda(hangOn), video = fakeVideo();
+    const started = Date.now();
+    const outcome = await runSession({task:'x', device, video, signal:{exchange:() => new Promise(() => {})},
+      abort:AbortSignal.timeout(50), log() {}});
+    const took = Date.now() - started;
+    assert.equal(outcome.reason, 'Stopped', what);
+    assert.ok(took < 4000, `${what}: teardown took ${took} ms`);
+    assert.equal(calls.filter(c => c === 'DELETE /session/S1').length, deletes, what);
+    assert.equal(video.started, undefined, what);
+  }
 });
