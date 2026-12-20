@@ -168,12 +168,16 @@ export function startVideo({ mjpegUrl, width, height, fps = 30, ffmpeg = 'ffmpeg
     requestKeyFrame() { return false; },
     async stop() {
       stopped = true;
-      process.removeListener('exit', reap);
       const proc = child;
-      if (!proc || proc.exitCode !== null || proc.signalCode !== null) return;
+      // Keep the exit reaper until ffmpeg has really exited: a forced
+      // process.exit() during this stop must still kill it.
+      if (!proc || proc.exitCode !== null || proc.signalCode !== null) {
+        process.removeListener('exit', reap);
+        return;
+      }
       await new Promise((resolve) => {
         const force = setTimeout(() => proc.kill('SIGKILL'), 1000);
-        proc.once('close', () => { clearTimeout(force); resolve(); });
+        proc.once('close', () => { clearTimeout(force); process.removeListener('exit', reap); resolve(); });
         proc.kill('SIGTERM');
       });
     },

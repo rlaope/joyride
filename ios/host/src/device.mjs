@@ -31,6 +31,7 @@ export class WdaError extends Error {
   constructor(path, status, value) {
     super(`WDA ${path} failed (${status})${value?.error ? ': ' + value.error : ''}`);
     this.status = status;
+    this.wdaError = typeof value?.error === 'string' ? value.error : undefined;
   }
 }
 
@@ -184,10 +185,12 @@ export class WdaDevice {
     const id = this.session;
     if (!id) return true;
     try {
-      await this.request('DELETE', `/session/${id}`);
+      // Not cancellable: teardown's abort() must not cut the DELETE it waits on.
+      await this.request('DELETE', `/session/${id}`, undefined, {cancellable:false});
     } catch (error) {
-      // 404: WDA no longer has this session, which is what close() wants.
-      if (error instanceof WdaError && error.status === 404) {
+      // Only WDA's own "invalid session id" proves the session is gone; any
+      // other 404 (wrong endpoint, a proxy page) is a failure to close.
+      if (error instanceof WdaError && error.status === 404 && /invalid session id/i.test(error.wdaError ?? '')) {
         if (this.session === id) this.session = undefined;
         return true;
       }

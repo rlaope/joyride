@@ -41,6 +41,33 @@ test('fix4: a DELETE answered 404 means the session is already gone, not a failu
   assert.equal(d.session, undefined);
 });
 
+test('fix5: a 404 that is not WDA saying "invalid session id" keeps the id and fails the close', async () => {
+  for (const body of ['<html>Not Found</html>', JSON.stringify({value:{error:'unknown command'}})]) {
+    const d = new WdaDevice({fetch:async () => new Response(body, {status:404})});
+    d.session = 'S1';
+    assert.equal(await d.close(), false, body);
+    assert.equal(d.session, 'S1', body);
+  }
+});
+
+test('fix5: abort() during close does not cancel the DELETE close is waiting on', async () => {
+  let release;
+  const deletes = [];
+  const d = new WdaDevice({fetch:async (url, {method, signal}) => {
+    await new Promise((r, j) => { release = r; signal?.addEventListener('abort', () => j(signal.reason)); });
+    deletes.push(method);
+    return new Response(JSON.stringify({value:null}));
+  }});
+  d.session = 'S1';
+  const closing = d.close();
+  await new Promise(r => setTimeout(r, 10));
+  d.abort();
+  release();
+  assert.equal(await closing, true);
+  assert.deepEqual(deletes, ['DELETE']);
+  assert.equal(d.session, undefined);
+});
+
 const SIM = 'FA978352-DA36-482D-87BA-D77BE47EA224';
 const wda = info => async url => new URL(url).pathname === '/wda/device/info'
   ? new Response(JSON.stringify({value:info})) : new Response(JSON.stringify({value:{ready:true}}));
