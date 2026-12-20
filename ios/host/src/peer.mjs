@@ -205,6 +205,8 @@ export function runSession({task, device, video = {}, signal = {exchange}, crede
     const want = captureSize(points.width, points.height);
     // MJPEG frames near the capture width keep ffmpeg's scaling cheap.
     const scale = await device.request?.('GET', '/wda/screen').then(r => r?.value?.scale, () => undefined) || 3;
+    // The fallback also swallows a cancelled read: stop here once ended.
+    if (closed) return;
     await device.configureStream({fps:FPS, quality:50,
       scale:Math.min(100, Math.ceil(100 * want.width / (points.width * scale)))});
     return want;

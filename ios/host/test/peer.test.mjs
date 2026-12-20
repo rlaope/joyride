@@ -288,3 +288,18 @@ test('fix2 item 1 live: a real WDA session accepted after abort is DELETEd', {sk
       await fetch(`${base}/session/${created}`, {method:'DELETE', signal:AbortSignal.timeout(5000)});
   }
 });
+
+test('fix2 item 4: a cancel during the screen-scale read sends no stream settings', {timeout:10_000}, async () => {
+  const abort = new AbortController();
+  const {calls, device} = hungWda((m, p) => {
+    if (p !== '/wda/screen') return false;
+    abort.abort();
+    return true;
+  });
+  const outcome = await runSession({task:'x', device, video:fakeVideo(), log() {}, abort:abort.signal,
+    signal:{exchange:() => new Promise(() => {})}});
+  assert.equal(outcome.reason, 'Stopped');
+  assert.ok(calls.includes('GET /wda/screen'));
+  assert.equal(calls.filter(c => c.endsWith('/appium/settings')).length, 0, calls.join(','));
+  assert.equal(calls.at(-1), 'DELETE /session/S1');
+});
