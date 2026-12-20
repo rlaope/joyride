@@ -86,7 +86,7 @@ function xcrunFake({booted = [{udid:SIM, name:'iPhone 17', state:'Booted'}], run
     calls.push(args.join(' '));
     if (args[1] === 'list' && args[0] === 'simctl')
       return JSON.stringify({devices:{'com.apple.CoreSimulator.SimRuntime.iOS-27-2':booted}});
-    if (args[1] === 'spawn') return args[2] === runnerOn ? '2548\t0\tUIKitApplication:com.facebook.WebDriverAgentRunner.xctrunner\n' : '';
+    if (args[1] === 'spawn') return [runnerOn].flat().includes(args[2]) ? '2548\t0\tUIKitApplication:com.facebook.WebDriverAgentRunner.xctrunner\n' : '';
     if (args[0] === 'devicectl') return JSON.stringify({result:{devices:phones}});
     throw Error('unexpected ' + args.join(' '));
   };
@@ -125,6 +125,48 @@ test('item 7: --sim/--udid refuse a WDA that runs on another device', async () =
   const phone = harness({fetch:wdaOn({name:'iPhone', model:'iPhone', isSimulator:false}),
     exec:xcrunFake({phones:[{hardwareProperties:{udid:'00008140-000A28111A32801C'}, deviceProperties:{name:'My iPhone'}}]}).exec});
   assert.equal(await main(['--udid', '00008140-000A28111A32801C', '--task', 'x'], phone.options), 0);
+});
+
+test('fix2 item 2: a target that cannot be proven is refused; an empty one is a usage error', async () => {
+  const other = 'E03C514E-5957-4DD7-ADA9-A154850BC24D';
+  const sameName = [{udid:SIM, name:'iPhone 17', state:'Booted'}, {udid:other, name:'iPhone 17', state:'Booted'}];
+  const phone = udid => ({hardwareProperties:{udid, reality:'physical'}, deviceProperties:{name:'phone ' + udid},
+    connectionProperties:{tunnelState:'connected'}});
+  const generic = {name:'iPhone', model:'iPhone', isSimulator:false, uuid:'vendor-A'};
+  for (const argv of [['--sim', ''], ['--udid', ''], ['--sim=', '--task', 'y']]) {
+    const h = harness({fetch:wdaOn(simInfo), exec:xcrunFake().exec});
+    assert.equal(await main([...argv, '--task', 'x'], h.options), 2, JSON.stringify(argv));
+    assert.equal(h.runs.length, 0);
+    assert.match(h.err.join('\n'), /needs a UDID/);
+  }
+  for (const [what, argv, fetch, x, reason] of [
+    // Endpoint on A, runners on both same-named simulators: either could answer.
+    ['two same-named sims, runner on both, --sim B', ['--sim', other], wdaOn(simInfo),
+      xcrunFake({booted:sameName, runnerOn:[SIM, other]}), /also runs WebDriverAgent.*Shut the other simulator down/],
+    ['two same-named sims, runner on both, --sim A', ['--sim', SIM], wdaOn(simInfo),
+      xcrunFake({booted:sameName, runnerOn:[SIM, other]}), /also runs WebDriverAgent/],
+    // Endpoint A, devicectl lists A and B, --udid B: B is not proven.
+    ['two phones, generic name, --udid B', ['--udid', 'B'], wdaOn(generic), xcrunFake({phones:[phone('A'), phone('B')]}),
+      /2 iPhones are connected.*Connect only iPhone B/],
+    ['two phones, generic name, --udid A', ['--udid', 'A'], wdaOn(generic), xcrunFake({phones:[phone('A'), phone('B')]}),
+      /Connect only iPhone A/],
+    ['two phones, WDA names A, --udid A', ['--udid', 'A'], wdaOn({...generic, name:'phone A'}),
+      xcrunFake({phones:[phone('A'), phone('B')]}), /Connect only iPhone A/],
+  ]) {
+    const h = harness({fetch, exec:x.exec});
+    assert.equal(await main([...argv, '--task', 'x'], h.options), 1, what);
+    assert.equal(h.runs.length, 0, what);
+    assert.match(h.err.join('\n'), reason, what);
+  }
+  // Proven: one same-named simulator runs WDA, or the one connected iPhone
+  // (a simulator and a paired phone that is away do not count).
+  const sims = harness({fetch:wdaOn(simInfo), exec:xcrunFake({booted:sameName, runnerOn:[SIM]}).exec});
+  assert.equal(await main(['--sim', SIM, '--task', 'x'], sims.options), 0);
+  const away = {...phone('B'), connectionProperties:{tunnelState:'unavailable'}};
+  const simulated = {hardwareProperties:{udid:SIM, reality:'simulated'}, deviceProperties:{name:'iPhone 17'}};
+  const one = harness({fetch:wdaOn(generic), exec:xcrunFake({phones:[phone('A'), away, simulated]}).exec});
+  assert.equal(await main(['--udid', 'A', '--task', 'x'], one.options), 0);
+  assert.equal(sims.runs.length + one.runs.length, 2);
 });
 
 test('login runs the browser sign-in', async () => {
