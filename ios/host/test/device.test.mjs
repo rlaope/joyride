@@ -176,6 +176,21 @@ test('item 1: Home is a caret move (kernel cmd+left) and never leaves the app', 
   assert.deepEqual(wda.calls, []);
 });
 
+test('item 2: a single [a-zA-Z0-9] press types that character', async () => {
+  const {desktopCommand} = await import('../../../kernel/runtime/skydive/commands.mjs');
+  assert.deepEqual(desktopCommand({type:'computer.press', character:'a'}, undefined, {width:540, height:1174}),
+    {command:'key a'});
+  const {wda, dispatch} = await setup();
+  for (const k of ['a', 'Z', '7']) {
+    assert.equal(await dispatch('press_key', {key:k, input_window:7}), true, k);
+    assert.deepEqual(wda.calls.at(-1), {method:'POST', path:'/session/S1/wda/keys', body:{value:[k]}});
+  }
+  const before = wda.calls.length;
+  for (const k of ['ab', '-', 'é', ' '])
+    assert.equal(await dispatch('press_key', {key:k, input_window:7}), false, k);
+  assert.equal(wda.calls.length, before);
+});
+
 test('type_text sends one keys call with every character', async () => {
   const {wda, dispatch} = await setup();
   assert.equal(await dispatch('type_text', {text:'Wi-Fi 한글\n', input_window:7}), true);

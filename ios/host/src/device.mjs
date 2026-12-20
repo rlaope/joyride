@@ -12,6 +12,8 @@ import timing from '../../../kernel/runtime/skydive/timing.json' with {type:'jso
 //                          launcher only for spotlight)
 //   return, enter       -> /wda/keys ["\n"]
 //   backspace           -> /wda/keys ["\b"] (XCUIKeyboardKeyDelete)
+//   one of [a-zA-Z0-9]  -> /wda/keys [char] (SkydiveEditor commitText; the
+//                          kernel sends `key a` for a single-character press)
 //   home, end, delete, tab, left/right/up/down, ctrl+* (a/c/v/x/z, shift+z)
 //                       -> false: home/end are caret moves (the kernel sends
 //                          Home for cmd+left), and the iOS soft keyboard has
@@ -101,6 +103,7 @@ export class WdaDevice {
     }
     if (HOME.has(key)) { await this.home(); return true; }
     if (TYPED.has(key)) { await this.typeText(TYPED.get(key)); return true; }
+    if (/^[a-zA-Z0-9]$/.test(name)) { await this.typeText(name); return true; }
     return false;
   }
 
