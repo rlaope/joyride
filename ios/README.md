@@ -61,6 +61,7 @@ joyride-ios login
 ```
 
 - Before starting, the command checks WDA's `/status` and tells you how to start WDA if it is not running.
+- With `--sim` or `--udid`, it also checks that the WDA it found runs on that device: `/wda/device/info`, compared with `xcrun simctl` for a simulator or `xcrun devicectl` for an iPhone. If WDA runs on another device, the command refuses to start.
 - Ctrl-C stops the session. Sessions also end after 10 minutes, like on Android.
 - Exit code: `0` when Skydive finished, `2` when Skydive access was denied, `1` for anything else.
 - During a session the iPhone screen is shared with OpenAI.

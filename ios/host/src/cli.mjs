@@ -4,6 +4,7 @@
 //   joyride-ios [--sim UDID | --udid UDID] [--wda http://127.0.0.1:8100] --task "..."
 //   joyride-ios login
 // Exit code: 0 finished, 2 Skydive access denied, 1 anything else.
+import {execFile} from 'node:child_process';
 import {spawn} from 'node:child_process';
 import {realpathSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
@@ -27,8 +28,59 @@ function mjpegFor(wda) {
   return url.href.replace(/\/$/, '');
 }
 
+function xcrun(args) {
+  return new Promise((resolve, reject) => execFile('xcrun', args, {timeout:15000, maxBuffer:16 << 20},
+    (error, stdout) => error ? reject(error) : resolve(stdout)));
+}
+
+// WDA's /status names no device. /wda/device/info gives the device name and
+// isSimulator (its uuid is a vendor id, not the UDID). Refuse to drive a
+// device other than the one asked for: returns null when the WDA at `wda`
+// runs on the target, otherwise the reason.
+export async function checkTarget({sim, udid, wda, fetch, exec = xcrun}) {
+  if (!sim && !udid) return null;
+  let info;
+  try {
+    const response = await fetch(new URL('/wda/device/info', wda), {signal:AbortSignal.timeout(3000)});
+    info = (await response.json())?.value;
+  } catch {}
+  if (typeof info?.isSimulator !== 'boolean') return `WebDriverAgent at ${wda} did not say which device it runs on`;
+  if (sim) {
+    if (!info.isSimulator) return `WebDriverAgent at ${wda} runs on a real iPhone (${info.name}), not simulator ${sim}`;
+    let booted;
+    try {
+      booted = Object.values(JSON.parse(await exec(['simctl', 'list', 'devices', 'booted', '-j'])).devices ?? {})
+        .flat().find(d => d.udid === sim && d.state === 'Booted');
+    } catch { return 'Could not list simulators with xcrun simctl'; }
+    if (!booted) return `Simulator ${sim} is not booted`;
+    if (booted.name !== info.name)
+      return `WebDriverAgent at ${wda} runs on "${info.name}", not on simulator ${sim} ("${booted.name}")`;
+    // Several booted simulators can share a name; only the one hosting the
+    // runner lists it.
+    let services = '';
+    try { services = await exec(['simctl', 'spawn', sim, 'launchctl', 'list']); } catch {}
+    if (!services.includes('WebDriverAgentRunner'))
+      return `WebDriverAgent at ${wda} is not running on simulator ${sim}`;
+    return null;
+  }
+  if (udid) {
+    if (info.isSimulator) return `WebDriverAgent at ${wda} runs on a simulator (${info.name}), not on iPhone ${udid}`;
+    let device;
+    try {
+      device = JSON.parse(await exec(['devicectl', 'list', 'devices', '--json-output', '-'])).result?.devices
+        ?.find(d => d.hardwareProperties?.udid === udid);
+    } catch { return 'Could not list iPhones with xcrun devicectl'; }
+    if (!device) return `iPhone ${udid} is not connected to this Mac`;
+    // iOS reports a generic name ("iPhone") to apps without the entitlement.
+    const name = device.deviceProperties?.name;
+    if (name && info.name && info.name !== info.model && info.name !== name)
+      return `WebDriverAgent at ${wda} runs on "${info.name}", not on iPhone ${udid} ("${name}")`;
+    return null;
+  }
+}
+
 export async function main(argv, {
-  run = runSession, credentials = loadCredentials, signIn = login, fetch = globalThis.fetch,
+  run = runSession, credentials = loadCredentials, signIn = login, fetch = globalThis.fetch, exec,
   out = line => console.log(line), err = line => console.error(line), signals = process,
 } = {}) {
   let args;
@@ -68,6 +120,12 @@ export async function main(argv, {
   } catch {
     err(`WebDriverAgent is not answering at ${values.wda}.`);
     err(`Start it with: ios/wda/run.sh ${target}   (build it first with ios/wda/build.sh)`);
+    return 1;
+  }
+  const wrong = await checkTarget({sim:values.sim, udid:values.udid, wda:values.wda, fetch, exec});
+  if (wrong) {
+    err(`${wrong}. Refusing to drive another device.`);
+    err(`Start WebDriverAgent for it with: ios/wda/run.sh ${target}   (stop the other runner first)`);
     return 1;
   }
 
