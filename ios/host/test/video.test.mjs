@@ -43,20 +43,43 @@ test('splitter gives the same units for any chunking and cuts at AUD', () => {
   assert.deepEqual(aud.map((u) => u.data), [hex(`00000001 0910 ${P}`), hex(`00000001 0910 ${P}`)]);
 });
 
-test('splitter holds a unit back until it is complete', () => {
+test('splitter holds a unit back until the next one starts', () => {
   const out = [];
   const s = new AccessUnitSplitter((data) => out.push(data));
   s.push(hex(`${SPS} ${PPS} ${IDR}`));
   assert.equal(out.length, 0);
-  s.push(hex(P)); // the trailing NAL stays open until the next start code or flush()
+  s.push(hex('00000001 41')); // a slice header byte alone cannot tell first_mb_in_slice
   assert.equal(out.length, 0);
-  s.push(hex('00000001 41 9a'));
+  s.push(hex('9a 1234')); // first_mb_in_slice 0: a new picture, so the IDR unit is complete
   assert.equal(out.length, 1);
   assert.deepEqual(out[0], hex(`${SPS} ${PPS} ${IDR}`));
+  s.push(hex('00000001 41 9a'));
+  assert.equal(out.length, 2);
   s.flush();
   assert.equal(out.length, 3);
   s.flush();
   assert.equal(out.length, 3);
+});
+
+// Chunk boundaries inside a start code or a NAL keep the partial bytes: inputs
+// from the review and verify nodes (item 5; the pause itself is tested below
+// through startVideo).
+test('splitter keeps a start code or NAL that spans chunks whole', () => {
+  for (const [what, chunks, want] of [
+    ['split 4-byte start code', ['00000001 65888401 0000', '0001 419a1234'], ['00000001 65888401', '00000001 419a1234']],
+    ['mid-NAL pause', [`${SPS} ${PPS} 00000001 65888401 aabb`, 'ccddeeff 00000001 419a1234'],
+      [`${SPS} ${PPS} 00000001 65888401 aabbccddeeff`, '00000001 419a1234']],
+    ['verify: 000000016588 | 840100000001419a1234', ['000000016588', '840100000001419a1234'],
+      ['00000001 65888401', '00000001 419a1234']],
+  ]) {
+    const out = [];
+    const s = new AccessUnitSplitter((data) => out.push(data));
+    s.push(hex(chunks[0]));
+    assert.equal(out.length, 0, `${what}: nothing is complete before the pause`);
+    s.push(hex(chunks[1]));
+    s.flush(); // end of stream
+    assert.deepEqual(out, want.map(hex), what);
+  }
 });
 
 test('splitter puts SPS/PPS in front of an IDR that arrives without them', () => {
@@ -81,16 +104,59 @@ test('ffmpeg arguments: exact size, fps, baseline, 1.5 Mbps, Annex-B on stdout',
 });
 
 // A stand-in ffmpeg: writes canned Annex-B then waits to be killed (or fails for videotoolbox).
+// The trailing AUD starts the next unit, which completes the last picture.
 function fakeFfmpeg(dir, { failVideotoolbox }) {
   const file = join(dir, 'ffmpeg');
   writeFileSync(file, `#!/usr/bin/env node
 if (${failVideotoolbox} && process.argv.includes('h264_videotoolbox')) { console.error('no encoder'); process.exit(1); }
-process.stdout.write(Buffer.from('${STREAM.toString('hex')}', 'hex'));
+process.stdout.write(Buffer.from('${STREAM.toString('hex')}000000010910', 'hex'));
 setInterval(() => {}, 1000);
 `);
   chmodSync(file, 0o755);
   return file;
 }
+
+// A stand-in ffmpeg that pauses 100 ms between its chunks, then exits.
+function pausingFfmpeg(dir, chunks) {
+  const file = join(dir, 'ffmpeg-pausing');
+  writeFileSync(file, `#!/usr/bin/env node
+const chunks = ${JSON.stringify(chunks.map((c) => c.replace(/\s+/g, '')))};
+(async () => {
+  for (const [i, c] of chunks.entries()) {
+    if (i) await new Promise((r) => setTimeout(r, 100));
+    await new Promise((r) => process.stdout.write(Buffer.from(c, 'hex'), r));
+  }
+})();
+`);
+  chmodSync(file, 0o755);
+  return file;
+}
+
+test('item 5: a pause in ffmpeg output never cuts a NAL or a start code', { timeout: 15000 }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'joyride-video-'));
+  try {
+    for (const [what, chunks, want] of [
+      ['verify: 000000016588 | 840100000001419a1234', ['000000016588', '840100000001419a1234'],
+        [['65888401'], ['419a1234']]],
+      ['review: split 4-byte start code', ['00000001 65888401 0000', '0001 419a1234'], [['65888401'], ['419a1234']]],
+      ['review: mid-NAL pause', [`${SPS} ${PPS} 00000001 65888401 aabb`, 'ccddeeff 00000001 419a1234'],
+        [['6742c01e', '68ce3c80', '65888401aabbccddeeff'], ['419a1234']]],
+    ]) {
+      const units = [];
+      let closed;
+      const done = new Promise((r) => { closed = r; });
+      const v = startVideo({ mjpegUrl: 'u', width: 2, height: 2, ffmpeg: pausingFfmpeg(dir, chunks),
+        onAccessUnit: (u) => units.push(u), onError: () => closed() });
+      await done; // the stand-in exited after its last chunk
+      await v.stop();
+      // NALs of each unit, without the STIME SEI that startVideo adds.
+      const nals = units.map((u) => u.data.toString('hex').split('00000001').filter((n) => n && !n.startsWith('06')));
+      assert.deepEqual(nals, want, what);
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
 
 test('startVideo stamps each unit, falls back to libx264, and stop() ends ffmpeg', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'joyride-video-'));

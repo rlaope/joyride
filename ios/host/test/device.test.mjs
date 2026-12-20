@@ -152,8 +152,6 @@ test('press_key table', async () => {
   assert.deepEqual(wda.calls.at(-1).body, {value:['\b']});
   assert.equal(await press('spotlight'), true);
   assert.deepEqual(wda.calls.at(-1), {method:'POST', path:'/wda/homescreen', body:{}});
-  assert.equal(await press('Home'), true);
-  assert.equal(wda.calls.at(-1).path, '/wda/homescreen');
   for (const back of ['Back', 'Escape', 'esc', 'alt+left']) {
     assert.equal(await press(back), true);
     const {path, body} = wda.calls.at(-1);
@@ -165,6 +163,31 @@ test('press_key table', async () => {
   const before = wda.calls.length;
   for (const key of ['ctrl+a','ctrl+c','ctrl+v','ctrl+x','ctrl+z','ctrl+shift+z','Delete','Tab','End','Left','ctrl+Home'])
     assert.equal(await press(key), false, key);
+  assert.equal(wda.calls.length, before);
+});
+
+test('item 1: Home is a caret move (kernel cmd+left) and never leaves the app', async () => {
+  const {editorKey} = await import('../../../kernel/runtime/skydive/commands.mjs');
+  const {wda, dispatch} = await setup();
+  const {key} = editorKey({type:'computer.press', key:'cmd+left'}, []);
+  assert.equal(key, 'Home');
+  for (const k of [key, 'home', 'End'])
+    assert.equal(await dispatch('press_key', {key:k, input_window:7}), false, k);
+  assert.deepEqual(wda.calls, []);
+});
+
+test('item 2: a single [a-zA-Z0-9] press types that character', async () => {
+  const {desktopCommand} = await import('../../../kernel/runtime/skydive/commands.mjs');
+  assert.deepEqual(desktopCommand({type:'computer.press', character:'a'}, undefined, {width:540, height:1174}),
+    {command:'key a'});
+  const {wda, dispatch} = await setup();
+  for (const k of ['a', 'Z', '7']) {
+    assert.equal(await dispatch('press_key', {key:k, input_window:7}), true, k);
+    assert.deepEqual(wda.calls.at(-1), {method:'POST', path:'/session/S1/wda/keys', body:{value:[k]}});
+  }
+  const before = wda.calls.length;
+  for (const k of ['ab', '-', 'é', ' '])
+    assert.equal(await dispatch('press_key', {key:k, input_window:7}), false, k);
   assert.equal(wda.calls.length, before);
 });
 
@@ -197,6 +220,98 @@ test('a WDA failure is reported as false, not thrown', async (t) => {
   await device.open();
   const dispatch = createDispatch(device, {picture:() => ({width:540, height:1174}), inputWindow:() => 1});
   assert.equal(await dispatch('click', {x:1, y:1, mouse_button:'left', input_window:1}), false);
+});
+
+test('item 3: every WDA request has a deadline and abort() cancels what is in flight', {timeout:5000}, async () => {
+  // A WDA that never answers, and a fetch that ignores its signal.
+  const hung = () => new Promise(() => {});
+  const device = new WdaDevice({fetch:hung, timeoutMs:50, createTimeoutMs:80});
+  let t = Date.now();
+  await assert.rejects(device.open(), /WDA \/session timed out after 80 ms/);
+  assert.ok(Date.now() - t < 1000);
+  device.session = 'S1';
+  t = Date.now();
+  await assert.rejects(device.tap(1, 1), /timed out after 50 ms/);
+  assert.ok(Date.now() - t < 1000);
+  const slow = new WdaDevice({fetch:hung, timeoutMs:60_000});
+  slow.session = 'S1';
+  const pending = slow.post('/wda/tap', {x:1, y:1});
+  slow.abort();
+  await assert.rejects(pending, /cancelled/);
+  // The signal reaches fetch, so a real request is torn down too.
+  let seen;
+  const probe = new WdaDevice({fetch:async (u, {signal}) => { seen = signal; return {ok:true, status:200, text:async () => '{}'}; }});
+  await probe.home();
+  assert.ok(seen instanceof AbortSignal);
+});
+
+test('item 3: a failed DELETE keeps the session id, warns, returns false; close() retries', {timeout:5000}, async (t) => {
+  const warnings = [];
+  t.mock.method(console, 'error', line => warnings.push(line));
+  const deletes = [];
+  let fail = true;
+  const device = new WdaDevice({fetch:async (url, {method}) => {
+    const path = new URL(url).pathname;
+    if (method === 'POST') return {ok:true, status:200, text:async () => '{"sessionId":"S1"}'};
+    if (method === 'GET') return {ok:true, status:200, text:async () => '{"value":{"width":402,"height":874}}'};
+    deletes.push(path);
+    return fail ? {ok:false, status:503, text:async () => '{"value":{"error":"unavailable"}}'}
+      : {ok:true, status:200, text:async () => '{}'};
+  }});
+  await device.open();
+  assert.equal(await device.close(), false);
+  assert.equal(device.session, 'S1');
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /S1 was not closed: .*503/);
+  fail = false;
+  assert.equal(await device.close(), true);
+  assert.deepEqual(deletes, ['/session/S1', '/session/S1']);
+  assert.equal(device.session, undefined);
+  assert.equal(await device.close(), true);
+  assert.equal(deletes.length, 2);
+});
+
+test('fix2 item 1: POST /session is not sent once aborted, and abort() never loses a created session', {timeout:5000}, async (t) => {
+  t.mock.method(console, 'error', () => {});
+  const calls = [];
+  let release;
+  const fetch = async (url, {method}) => {
+    const path = new URL(url).pathname;
+    calls.push(method + ' ' + path);
+    if (method === 'POST' && path === '/session') {
+      await new Promise(r => { release = r; });
+      return {ok:true, status:200, text:async () => '{"sessionId":"S1"}'};
+    }
+    return {ok:true, status:200, text:async () => '{"value":{"width":402,"height":874}}'};
+  };
+  // Already cancelled: no request at all.
+  const idle = new WdaDevice({fetch});
+  await assert.rejects(idle.open({signal:AbortSignal.abort()}), /cancelled/);
+  assert.deepEqual(calls, []);
+  assert.equal(await idle.close(), true);
+  // In flight: abort() does not cut the POST; the id is recorded and closed.
+  const stop = new AbortController();
+  const device = new WdaDevice({fetch});
+  const opening = device.open({signal:stop.signal});
+  await new Promise(r => setTimeout(r, 10));
+  stop.abort();
+  device.abort();
+  release();
+  await assert.rejects(opening, /opened after cancel/);
+  assert.equal(device.session, 'S1');
+  assert.equal(await device.close(), true);
+  assert.deepEqual(calls, ['POST /session', 'DELETE /session/S1']);
+  // close() while the POST is pending: false now, DELETE once WDA answers.
+  calls.length = 0;
+  const late = new WdaDevice({fetch});
+  const pending = late.open().catch(() => {});
+  await new Promise(r => setTimeout(r, 10));
+  assert.equal(await late.close(), false);
+  release();
+  await pending;
+  await new Promise(r => setTimeout(r, 10));
+  assert.deepEqual(calls.filter(c => c.startsWith('POST') || c.startsWith('DELETE')), ['POST /session', 'DELETE /session/S1']);
+  assert.equal(late.session, undefined);
 });
 
 test('activeApp and configureStream', async () => {

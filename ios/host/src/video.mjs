@@ -5,11 +5,12 @@ import { spawn } from 'node:child_process';
 import { timedSample } from './h264.mjs';
 
 const NTP_UNIX_OFFSET_MS = 2_208_988_800_000;
-// Milliseconds with no new stdout data after which the trailing NAL counts as
-// complete. ffmpeg (-flush_packets 1) writes each packet in back-to-back write()s,
-// and the fps filter emits pictures in bursts as JPEGs arrive, so waiting for the
-// next start code would hold the last picture of each burst for ~100 ms.
-const IDLE_FLUSH_MS = 15;
+// An access unit is emitted when the first bytes of the next one arrive, never
+// on a pause: a pause in ffmpeg's output can fall inside a NAL or a start code.
+// WDA's MJPEG server sends a JPEG every frame interval even on a still screen
+// (FBMjpegServer has no change check) and the fps filter writes a burst of
+// repeats when each one arrives, so a unit waits about one JPEG interval at
+// most, and only when it is the last repeat of its burst.
 const ENCODERS = {
   h264_videotoolbox: ['-c:v', 'h264_videotoolbox', '-profile:v', 'baseline', '-realtime', '1'],
   libx264: ['-c:v', 'libx264', '-preset', 'ultrafast', '-tune', 'zerolatency', '-profile:v', 'baseline'],
@@ -34,7 +35,9 @@ export function ffmpegArgs({ mjpegUrl, width, height, fps, encoder }) {
 
 /** Incremental Annex-B -> access unit splitter (H.264 7.4.1.2.3): a new unit
  * starts at AUD/SPS/PPS/SEI/prefix NALs or at a slice with first_mb_in_slice 0,
- * once the current unit already holds a slice. */
+ * once the current unit already holds a slice. A unit is emitted only at such
+ * a boundary, as soon as the next NAL's header bytes arrive. A NAL is never
+ * cut on a pause: Annex-B marks its end only by the next start code. */
 export class AccessUnitSplitter {
   constructor(onUnit) {
     this.onUnit = onUnit;
@@ -54,9 +57,12 @@ export class AccessUnitSplitter {
       start = next;
     }
     this.buf = this.buf.subarray(start);
+    // The open NAL is incomplete, but its header already says whether the
+    // unit before it is done.
+    if (this.hasSlice && startsUnit(this.buf.subarray(3))) this.emit();
   }
 
-  /** Treat buffered bytes as the end of the stream so far and emit the unit if it has a slice. */
+  /** End of stream: the open NAL is complete; emit what is left. */
   flush() {
     if (this.buf.length > 3 && this.buf.indexOf(START) === 0) {
       this.nal(this.buf.subarray(3));
@@ -71,9 +77,7 @@ export class AccessUnitSplitter {
     if (end === 0) return;
     const nal = raw.subarray(0, end);
     const type = nal[0] & 31;
-    const startsUnit = type === 9 || type === 7 || type === 8 || type === 6 || (type >= 14 && type <= 18) ||
-      (type >= 1 && type <= 5 && nal.length > 1 && (nal[1] & 0x80) !== 0);
-    if (startsUnit && this.hasSlice) this.emit();
+    if (startsUnit(nal) && this.hasSlice) this.emit();
     this.nals.push(Buffer.from(nal));
     if (type >= 1 && type <= 5) this.hasSlice = true;
   }
@@ -99,6 +103,15 @@ export class AccessUnitSplitter {
 const START = Buffer.from([0, 0, 1]);
 const START4 = Buffer.from([0, 0, 0, 1]);
 
+// Does this NAL (header first; may be partial) begin a new access unit?
+// A slice needs its second byte to read first_mb_in_slice == 0.
+function startsUnit(nal) {
+  if (!nal.length) return false;
+  const type = nal[0] & 31;
+  return type === 9 || type === 7 || type === 8 || type === 6 || (type >= 14 && type <= 18) ||
+    (type >= 1 && type <= 5 && nal.length > 1 && (nal[1] & 0x80) !== 0);
+}
+
 /** Start encoding the WDA MJPEG stream at exactly width x height. Each access
  * unit reaches onAccessUnit with the STIME SEI stamped at the NTP ms it completed;
  * that ms is the frame id the Skydive server echoes back. */
@@ -110,7 +123,6 @@ export function startVideo({ mjpegUrl, width, height, fps = 30, ffmpeg = 'ffmpeg
   let child = null;
   let stopped = false;
   let units = 0;
-  let idle = null;
 
   const deliver = (annexB, keyframe) => {
     if (stopped) return;
@@ -132,16 +144,13 @@ export function startVideo({ mjpegUrl, width, height, fps = 30, ffmpeg = 'ffmpeg
     let stderr = '';
     proc.stderr.on('data', (d) => { stderr = (stderr + d).slice(-2000); });
     proc.stdout.on('data', (chunk) => {
-      splitter.push(chunk);
-      clearTimeout(idle);
-      // setImmediate lets a chunk that is already readable land before the flush.
-      idle = setTimeout(() => setImmediate(() => { if (!stopped) splitter.flush(); }), IDLE_FLUSH_MS);
+      if (!stopped) splitter.push(chunk);
     });
     proc.on('error', (err) => { if (!stopped) onError?.(err); });
     proc.on('close', (code, signal) => {
-      clearTimeout(idle);
       if (child === proc) child = null;
       if (stopped) return;
+      splitter.flush();  // end of stream: the open NAL is complete
       // VideoToolbox can be unavailable (e.g. no GPU session); fall back to libx264
       // only when the encoder never produced a picture.
       if (units === 0 && index + 1 < encoders.length) return run(index + 1);
@@ -159,13 +168,16 @@ export function startVideo({ mjpegUrl, width, height, fps = 30, ffmpeg = 'ffmpeg
     requestKeyFrame() { return false; },
     async stop() {
       stopped = true;
-      process.removeListener('exit', reap);
-      clearTimeout(idle);
       const proc = child;
-      if (!proc || proc.exitCode !== null || proc.signalCode !== null) return;
+      // Keep the exit reaper until ffmpeg has really exited: a forced
+      // process.exit() during this stop must still kill it.
+      if (!proc || proc.exitCode !== null || proc.signalCode !== null) {
+        process.removeListener('exit', reap);
+        return;
+      }
       await new Promise((resolve) => {
         const force = setTimeout(() => proc.kill('SIGKILL'), 1000);
-        proc.once('close', () => { clearTimeout(force); resolve(); });
+        proc.once('close', () => { clearTimeout(force); process.removeListener('exit', reap); resolve(); });
         proc.kill('SIGTERM');
       });
     },

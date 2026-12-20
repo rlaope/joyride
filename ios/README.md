@@ -61,16 +61,17 @@ joyride-ios login
 ```
 
 - Before starting, the command checks WDA's `/status` and tells you how to start WDA if it is not running.
+- With `--sim` or `--udid`, it starts only when it can prove that the WDA it found runs on that device, and refuses otherwise. It compares `/wda/device/info` with `xcrun simctl` for a simulator or `xcrun devicectl` for an iPhone. `--sim` needs that simulator booted, with the same name as WDA reports and running the WDA runner. No other booted simulator with that name may run a runner: shut it down first. `--udid` needs that iPhone to be connected now (devicectl reports it `connected` or `disconnected`, not `unavailable`) and to be the only one connected, because WDA does not report the UDID of an iPhone: disconnect the others. A second Ctrl-C forces the exit but first waits up to 2 s to close a WDA session that is still being created. An empty `--sim` or `--udid` is a usage error (exit `2`).
 - Ctrl-C stops the session. Sessions also end after 10 minutes, like on Android.
-- Exit code: `0` when Skydive finished, `2` when Skydive access was denied, `1` for anything else.
+- Exit code: `0` when Skydive finished, `2` when Skydive access was denied or `--sim`/`--udid` is empty, `1` for anything else.
 - During a session the iPhone screen is shared with OpenAI.
 
 ## Limits
 
 - **Typed tasks only.** There is no live voice.
 - **No overlay on the phone.** You don't see a cursor, ink or announcement bubble on the iPhone. Status lines appear in the terminal instead.
-- **Back** is a swipe from the left edge, because iOS has no system Back. **Home** goes to the home screen.
-- **No clipboard or caret keys.** Copy, paste, select all, undo, Tab, Delete, End and the arrow keys are reported back to Skydive as not done. Return and Backspace work.
+- **Back** is a swipe from the left edge, because iOS has no system Back. Spotlight goes to the home screen; Home and End are caret keys and are reported as not done.
+- **No clipboard or caret keys.** Copy, paste, select all, undo, Tab, Delete, End and the arrow keys are reported back to Skydive as not done. Return, Backspace and single letter or digit keys work.
 - **Keyframes come once a second.** ffmpeg cannot insert a keyframe on demand.
 - **One WDA session at a time.** Starting `joyride-ios` ends any other WDA client session on that device.
 
@@ -79,8 +80,10 @@ joyride-ios login
 ```sh
 cd ios/host
 node --test test/*.test.mjs                                  # unit tests, no device needed
-JOYRIDE_IOS_LIVE=1 node --test test/*.test.mjs               # also the live simulator tests (WDA running)
+npm run test:live                                            # also the live simulator tests (WDA running), one file at a time
 JOYRIDE_IOS_LIVE=1 node --test test/e2e-loopback.test.mjs    # live loopback, no ChatGPT account
 ```
+
+The live tests share the simulator's single WDA session and MJPEG stream, so `test:live` runs them serially (`--test-concurrency=1`).
 
 The loopback test puts a local WebRTC peer in place of the Skydive server. That peer decodes the H.264 the host sends, then issues a kernel `move` and `click` on the Safari icon in the simulator's dock. The test then checks that Safari came to the front, which proves the click became a WDA tap.
