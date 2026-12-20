@@ -1,0 +1,123 @@
+// runSession against the in-process fake Skydive server, with a fake WDA
+// device and synthetic H.264. No simulator, ffmpeg or network needed.
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {RTCPeerConnection} from 'werift';
+import {peerConfig, runSession} from '../src/peer.mjs';
+import {SignalingError} from '../src/signal.mjs';
+import {timedSample} from '../src/h264.mjs';
+import {click, fakeServer, hangup, move} from './peer-server.mjs';
+
+const nal = (type, n) => Buffer.concat([Buffer.from([0, 0, 0, 1, type]), Buffer.alloc(n, 0x55)]);
+
+function fakeDevice() {
+  const calls = [];
+  return {
+    calls, size:undefined,
+    async open() { calls.push('open'); this.size = {width:402, height:874}; return this.size; },
+    async home() { calls.push('home'); },
+    async request(method, path) { calls.push(method + ' ' + path); return {value:{scale:3}}; },
+    async configureStream(settings) { calls.push(['stream', settings]); },
+    async tap(x, y) { calls.push(['tap', x, y]); },
+    async close() { calls.push('close'); },
+  };
+}
+
+// 30 fps synthetic access units, an IDR every 10th; records stop().
+function fakeVideo() {
+  const state = {started:undefined, stopped:false};
+  state.start = ({width, height, onAccessUnit}) => {
+    state.started = {width, height};
+    let n = 0, ntp = 3_900_000_000_000;
+    const timer = setInterval(() => {
+      const keyframe = n++ % 10 === 0;
+      const au = keyframe ? Buffer.concat([nal(7, 8), nal(8, 4), nal(5, 3000)]) : nal(1, 600);
+      ntp += 33;
+      onAccessUnit({data:timedSample(au, ntp, n * 33000), ntpMs:ntp, keyframe, width, height});
+    }, 33);
+    return {requestKeyFrame:() => false, async stop() { clearInterval(timer); state.stopped = true; }};
+  };
+  return state;
+}
+
+test('offer carries only H.264 and Opus, max-bundle, and no STUN candidates', async () => {
+  const pc = new RTCPeerConnection(peerConfig);
+  try {
+    pc.addTransceiver('audio', {direction:'sendonly'});
+    pc.addTransceiver('video', {direction:'sendonly'});
+    pc.createDataChannel('', {negotiated:true, id:0});
+    await pc.setLocalDescription(await pc.createOffer());
+    if (pc.iceGatheringState !== 'complete') await pc.iceGatheringStateChange.watch(s => s === 'complete', 5000);
+    const sdp = pc.localDescription.sdp;
+    const rtpmaps = sdp.match(/a=rtpmap:\d+ \S+/g).map(l => l.split(' ')[1]);
+    assert.deepEqual(rtpmaps, ['opus/48000/2', 'H264/90000']);
+    assert.match(sdp, /packetization-mode=1;profile-level-id=42e01f/);
+    assert.match(sdp, /a=group:BUNDLE 0 1 2/);
+    assert.doesNotMatch(sdp, /typ srflx|typ relay/);
+  } finally { await pc.close(); }
+});
+
+test('a kernel click reaches the device as a mapped tap, hangup ends and tears down', async () => {
+  const server = fakeServer(), device = fakeDevice(), video = fakeVideo(), labels = [];
+  const ended = runSession({task:'Open Safari', device, video, signal:server, credentials:{token:'unused'},
+    log:line => labels.push(line)});
+  try {
+    const text = await server.accept();
+    assert.equal(text.text, 'Open Safari');
+    assert.equal(text.source, 'typed');
+    assert.deepEqual(video.started, {width:540, height:1174});
+    const {results} = await server.commands(0, [['m', move(211, 1082)], ['c', click]]);
+    assert.deepEqual(results, [{command_id:'m', status:'succeeded'}, {command_id:'c', status:'succeeded'}]);
+    const tap = device.calls.find(c => c[0] === 'tap');
+    assert.ok(Math.abs(tap[1] - 211 * 402 / 540) < 1e-9 && Math.abs(tap[2] - 1082 * 874 / 1174) < 1e-9, String(tap));
+    const mark = server.received.length;
+    await server.commands(1, [['h', hangup]]);
+    await server.next('session.close', mark);
+    const outcome = await ended;
+    assert.deepEqual(outcome, {ok:true, reason:null, accessDenied:false, timedOut:false});
+    assert.equal(server.offers, 1);
+    assert.equal(device.calls[0], 'open');
+    assert.equal(device.calls[1], 'home');
+    assert.equal(device.calls.at(-1), 'close');
+    assert.ok(video.stopped);
+    assert.deepEqual(labels, ['Connecting to Skydive', 'Connected']);
+  } finally { await server.close(); }
+});
+
+test('a pre-creation access refusal ends with accessDenied and still tears down', async () => {
+  const server = fakeServer(), device = fakeDevice(), video = fakeVideo();
+  const ended = runSession({task:'Open Safari', device, video, signal:server, log() {}});
+  try {
+    await server.open;
+    server.send({type:'error', error:{code:'access_denied', message:'skydive access required'}});
+    const outcome = await ended;
+    assert.equal(outcome.accessDenied, true);
+    assert.equal(outcome.reason, 'Skydive access denied');
+    assert.equal(device.calls.at(-1), 'close');
+    assert.ok(video.stopped);
+  } finally { await server.close(); }
+});
+
+test('a signaling refusal maps to the HTTP category; abort stops; both release WDA and ffmpeg', async () => {
+  for (const [signal, abort, expect] of [
+    [{exchange:async () => { throw new SignalingError(403, 'forbidden'); }}, undefined,
+      {ok:false, reason:'Skydive HTTP 403 forbidden', accessDenied:true, timedOut:false}],
+    [{exchange:() => new Promise(() => {})}, AbortSignal.timeout(1500),
+      {ok:false, reason:'Stopped', accessDenied:false, timedOut:false}],
+  ]) {
+    const device = fakeDevice(), video = fakeVideo();
+    const outcome = await runSession({task:'x', device, video, signal, abort, log() {}});
+    assert.deepEqual(outcome, expect);
+    assert.equal(device.calls.at(-1), 'close');
+    assert.ok(video.stopped);
+  }
+});
+
+test('WDA failure before video ends the session without starting ffmpeg', async () => {
+  const device = fakeDevice(), video = fakeVideo();
+  device.open = async () => { throw Error('connect ECONNREFUSED'); };
+  const outcome = await runSession({task:'x', device, video, signal:{exchange() { throw Error('no'); }}, log() {}});
+  assert.equal(outcome.reason, 'WDA failed');
+  assert.equal(video.started, undefined);
+  assert.equal(device.calls.at(-1), 'close');
+});

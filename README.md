@@ -42,6 +42,14 @@ node --test tests/*.test.mjs
 
 The [device benchmark](docs/benchmark.md) runs locally without a ChatGPT account.
 
+## iPhone (experimental, Mac-hosted)
+
+iOS does not let one app drive another, so the iPhone version runs on a Mac. WebDriverAgent runs on the iPhone or the iOS Simulator, and a Node host runs this same Skydive kernel. Typed tasks only. See [ios/README.md](ios/README.md) for requirements and setup.
+
+```sh
+cd ios/host && npm i && node --test test/*.test.mjs
+```
+
 ## Release
 
 Bump `versionCode` and `versionName` in `app/build.gradle.kts`. Point `SKYDROID_KEY_DIR` (default `~/.local/share/skydroid`) at the original `release.p12` (alias `skydroid`) and its one-line `password` file.
