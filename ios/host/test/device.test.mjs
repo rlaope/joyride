@@ -152,8 +152,6 @@ test('press_key table', async () => {
   assert.deepEqual(wda.calls.at(-1).body, {value:['\b']});
   assert.equal(await press('spotlight'), true);
   assert.deepEqual(wda.calls.at(-1), {method:'POST', path:'/wda/homescreen', body:{}});
-  assert.equal(await press('Home'), true);
-  assert.equal(wda.calls.at(-1).path, '/wda/homescreen');
   for (const back of ['Back', 'Escape', 'esc', 'alt+left']) {
     assert.equal(await press(back), true);
     const {path, body} = wda.calls.at(-1);
@@ -166,6 +164,16 @@ test('press_key table', async () => {
   for (const key of ['ctrl+a','ctrl+c','ctrl+v','ctrl+x','ctrl+z','ctrl+shift+z','Delete','Tab','End','Left','ctrl+Home'])
     assert.equal(await press(key), false, key);
   assert.equal(wda.calls.length, before);
+});
+
+test('item 1: Home is a caret move (kernel cmd+left) and never leaves the app', async () => {
+  const {editorKey} = await import('../../../kernel/runtime/skydive/commands.mjs');
+  const {wda, dispatch} = await setup();
+  const {key} = editorKey({type:'computer.press', key:'cmd+left'}, []);
+  assert.equal(key, 'Home');
+  for (const k of [key, 'home', 'End'])
+    assert.equal(await dispatch('press_key', {key:k, input_window:7}), false, k);
+  assert.deepEqual(wda.calls, []);
 });
 
 test('type_text sends one keys call with every character', async () => {

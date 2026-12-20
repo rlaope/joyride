@@ -69,7 +69,7 @@ joyride-ios login
 
 - **Typed tasks only.** There is no live voice.
 - **No overlay on the phone.** You don't see a cursor, ink or announcement bubble on the iPhone. Status lines appear in the terminal instead.
-- **Back** is a swipe from the left edge, because iOS has no system Back. **Home** goes to the home screen.
+- **Back** is a swipe from the left edge, because iOS has no system Back. Spotlight goes to the home screen; Home and End are caret keys and are reported as not done.
 - **No clipboard or caret keys.** Copy, paste, select all, undo, Tab, Delete, End and the arrow keys are reported back to Skydive as not done. Return and Backspace work.
 - **Keyframes come once a second.** ffmpeg cannot insert a keyframe on demand.
 - **One WDA session at a time.** Starting `joyride-ios` ends any other WDA client session on that device.

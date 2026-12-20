@@ -8,16 +8,17 @@ import timing from '../../../kernel/runtime/skydive/timing.json' with {type:'jso
 //   back, esc, escape, browser_back, browserback, alt+left
 //                       -> no iOS Back: left-edge swipe x=2 -> 60% width at
 //                          mid height, 250 ms; true once the swipe is sent
-//   home, spotlight     -> POST /wda/homescreen (a phone has no caret Home;
-//                          going home is the useful reading)
+//   spotlight           -> POST /wda/homescreen (SkydiveForeground opens the
+//                          launcher only for spotlight)
 //   return, enter       -> /wda/keys ["\n"]
 //   backspace           -> /wda/keys ["\b"] (XCUIKeyboardKeyDelete)
-//   delete, tab, end, left/right/up/down, ctrl+* (a/c/v/x/z, shift+z,
-//   Home/End/arrows)    -> false: the iOS soft keyboard has no such key and
-//                          WDA no caret or clipboard API. The kernel treats
-//                          false as an interrupted command.
+//   home, end, delete, tab, left/right/up/down, ctrl+* (a/c/v/x/z, shift+z)
+//                       -> false: home/end are caret moves (the kernel sends
+//                          Home for cmd+left), and the iOS soft keyboard has
+//                          no such key and WDA no caret or clipboard API. The
+//                          kernel treats false as an interrupted command.
 const BACK = new Set(['back','esc','escape','browser_back','browserback','alt+left']);
-const HOME = new Set(['home','spotlight']);
+const HOME = new Set(['spotlight']);
 const TYPED = new Map([['return','\n'], ['enter','\n'], ['backspace','\b']]);
 
 const TAP_HOLD_MS = 600;   // right click = long press, as SkydiveGesture.kt
