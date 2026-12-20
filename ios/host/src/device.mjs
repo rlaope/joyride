@@ -53,8 +53,11 @@ export class WdaDevice {
     this.inflight = new AbortController();
   }
 
-  async request(method, path, body, {timeoutMs = this.timeoutMs} = {}) {
-    const signal = AbortSignal.any([AbortSignal.timeout(timeoutMs), this.inflight.signal]);
+  // cancellable:false keeps abort() from cutting the request short; only its
+  // own deadline ends it.
+  async request(method, path, body, {timeoutMs = this.timeoutMs, cancellable = true} = {}) {
+    const signal = cancellable ? AbortSignal.any([AbortSignal.timeout(timeoutMs), this.inflight.signal])
+      : AbortSignal.timeout(timeoutMs);
     // Race the signal too: the deadline must hold even if fetch ignores it.
     const aborted = new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason), {once:true}));
     aborted.catch(() => {});
@@ -87,11 +90,20 @@ export class WdaDevice {
 
   post(path, body = {}) { return this.request('POST', this.sessionPath(path), body); }
 
-  async open() {
-    const created = await this.request('POST', '/session', {capabilities:{alwaysMatch:{}}}, {timeoutMs:this.createTimeoutMs});
-    const id = created.sessionId ?? created.value?.sessionId;
-    if (typeof id !== 'string' || !id) throw Error('WDA returned no session id');
-    this.session = id;
+  // POST /session is never sent once `signal` is aborted. Once sent, abort()
+  // does not cancel it: WDA may already have created the session, so the
+  // request runs to its own deadline and the id is recorded for close().
+  async open({signal} = {}) {
+    if (signal?.aborted) throw Error('WDA /session cancelled');
+    const creating = this.request('POST', '/session', {capabilities:{alwaysMatch:{}}},
+      {timeoutMs:this.createTimeoutMs, cancellable:false}).then(created => {
+      const id = created.sessionId ?? created.value?.sessionId;
+      if (typeof id !== 'string' || !id) throw Error('WDA returned no session id');
+      this.session = id;
+    }).finally(() => { if (this.creating === creating) this.creating = undefined; });
+    this.creating = creating;
+    await creating;
+    if (signal?.aborted) throw Error('WDA session opened after cancel');
     this.size = await this.windowSize();
     return this.size;
   }
@@ -150,8 +162,17 @@ export class WdaDevice {
   }
 
   // The id is forgotten only once WDA confirms the DELETE, so a failed close
-  // is reported (false) and the next close() tries again.
+  // is reported (false) and the next close() tries again. True only when no
+  // session exists or WDA confirmed the DELETE. A POST /session still in
+  // flight is not waited for: its session is DELETEd in the background once
+  // the id arrives, and close() reports false.
   async close() {
+    const creating = this.creating;
+    if (creating) {
+      console.error('Warning: WDA session creation still pending; it is closed once WDA answers');
+      creating.then(() => this.close(), () => {});
+      return false;
+    }
     const id = this.session;
     if (!id) return true;
     try {

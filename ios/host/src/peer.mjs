@@ -47,7 +47,9 @@ export function runSession({task, device, video = {}, signal = {exchange}, crede
   let shownWindow, generation = 0, poll;
   let reads = Promise.resolve();
   const ended = new Promise(resolve => { settle = resolve; });
-  const signaling = new AbortController();  // cancels an in-flight /realtime/sd at teardown
+  // Aborted at teardown: cancels an in-flight /realtime/sd and tells a WDA
+  // open that finishes late to stop after recording its session id.
+  const stopping = new AbortController();
   const dispatch = createDispatch(device, {picture:() => picture, inputWindow:() => inputWindow});
   const handshake = setTimeout(() => end('Connection timed out'), timing.transport.skydiveHandshakeMs);
   const limit = setTimeout(() => end('Max session length hit', {timedOut:true}), timing.transport.skydiveCallMs);
@@ -64,7 +66,7 @@ export function runSession({task, device, video = {}, signal = {exchange}, crede
     clearTimeout(limit);
     clearTimeout(poll);
     abort?.removeEventListener('abort', stopped);
-    signaling.abort();
+    stopping.abort();
     // Android discards the JS heap; here the kernel's own timers must stop.
     try { session?.stop(); } catch {}
     await stream?.stop().catch(() => {});
@@ -78,8 +80,9 @@ export function runSession({task, device, video = {}, signal = {exchange}, crede
     await pc?.close().catch(() => {});
     await capture?.stop().catch(() => {});
     // A WDA request can still be in flight (session creation, home, settings).
-    // Cancel it, give opening a bounded moment to settle so a session that was
-    // just created is known, then close it; a hung WDA must not hold teardown.
+    // Cancel it (POST /session is let finish so its id is known), give opening
+    // a bounded moment to settle, then close; a hung WDA must not hold
+    // teardown: a session still being created is closed in the background.
     device.abort?.();
     let grace;
     await Promise.race([opening.catch(() => {}), new Promise(r => { grace = setTimeout(r, OPEN_GRACE_MS); })]);
@@ -193,7 +196,9 @@ export function runSession({task, device, video = {}, signal = {exchange}, crede
   }
 
   const opening = (async () => {
-    const points = await device.open();
+    // Already stopped: never ask WDA for a session that nobody would close.
+    if (abort?.aborted) return;
+    const points = await device.open({signal:stopping.signal});
     if (closed) return;
     // SkydiveForeground goes home before starting the peer.
     await device.home();
@@ -239,7 +244,7 @@ export function runSession({task, device, video = {}, signal = {exchange}, crede
     if (closed) return;
     stage = 'Sign-in or signaling';
     log('Connecting to Skydive');
-    const answer = await signal.exchange(sdp, {credentials, ink:INK, signal:signaling.signal});
+    const answer = await signal.exchange(sdp, {credentials, ink:INK, signal:stopping.signal});
     if (closed) return;
     stage = 'Answer';
     await start(answer.id);

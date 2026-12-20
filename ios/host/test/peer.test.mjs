@@ -206,3 +206,85 @@ test('item 3: teardown is bounded when a WDA request hangs during opening', {tim
     assert.equal(video.started, undefined, what);
   }
 });
+
+// The fake WDA answers POST /session only when told to (after `delay` ms, or
+// never), the worst case for a cancel that races session creation.
+function slowCreateWda(delay) {
+  const calls = [];
+  const reply = obj => ({ok:true, status:200, text:async () => JSON.stringify(obj)});
+  const fetch = async (url, {method}) => {
+    const path = new URL(url).pathname;
+    calls.push(method + ' ' + path);
+    if (method === 'POST' && path === '/session') {
+      await new Promise(r => setTimeout(r, delay));
+      return reply({sessionId:'S1'});
+    }
+    if (path.endsWith('/window/size')) return reply({value:{width:402, height:874}});
+    return reply({value:null});
+  };
+  return {calls, device:new WdaDevice({fetch})};
+}
+
+test('fix2 item 1: an already aborted session never creates a WDA session', async () => {
+  const {calls, device} = slowCreateWda(0);
+  const outcome = await runSession({task:'x', device, video:fakeVideo(), log() {}, abort:AbortSignal.abort(),
+    signal:{exchange:() => new Promise(() => {})}});
+  assert.equal(outcome.reason, 'Stopped');
+  const posts = calls.filter(c => c === 'POST /session').length;
+  const deletes = calls.filter(c => c === 'DELETE /session/S1').length;
+  assert.ok(posts === 0 || deletes === 1, calls.join(','));
+  assert.equal(device.session, undefined);
+});
+
+test('fix2 item 1: abort while POST /session is in flight still DELETEs the session', {timeout:10_000}, async (t) => {
+  t.mock.method(console, 'error', () => {});
+  // Answer within the teardown grace: closed before runSession returns.
+  let {calls, device} = slowCreateWda(200);
+  let outcome = await runSession({task:'x', device, video:fakeVideo(), log() {}, abort:AbortSignal.timeout(50),
+    signal:{exchange:() => new Promise(() => {})}});
+  assert.equal(outcome.reason, 'Stopped');
+  assert.deepEqual(calls, ['POST /session', 'DELETE /session/S1']);
+  // Answer after the grace: teardown stays bounded, DELETE follows the answer.
+  ({calls, device} = slowCreateWda(3500));
+  const started = Date.now();
+  outcome = await runSession({task:'x', device, video:fakeVideo(), log() {}, abort:AbortSignal.timeout(50),
+    signal:{exchange:() => new Promise(() => {})}});
+  assert.ok(Date.now() - started < 3500, `teardown took ${Date.now() - started} ms`);
+  assert.deepEqual(calls, ['POST /session']);
+  await new Promise(r => setTimeout(r, 600));
+  assert.deepEqual(calls, ['POST /session', 'DELETE /session/S1']);
+  assert.equal(device.session, undefined);
+});
+
+test('fix2 item 1 live: a real WDA session accepted after abort is DELETEd', {skip:process.env.JOYRIDE_IOS_LIVE !== '1' && 'set JOYRIDE_IOS_LIVE=1', timeout:30_000}, async () => {
+  const base = process.env.JOYRIDE_WDA_URL ?? 'http://127.0.0.1:8100';
+  const sessionId = async () => (await (await fetch(base + '/status', {signal:AbortSignal.timeout(4000)})).json()).sessionId;
+  assert.equal(await sessionId(), null);
+  const abort = new AbortController();
+  let created, deletes = 0;
+  // Real WDA; only delivery of the POST /session answer is held back 200 ms.
+  const device = new WdaDevice({baseUrl:base, fetch:async (url, options) => {
+    if (options.method === 'DELETE') deletes++;
+    const response = await fetch(url, options);
+    if (options.method !== 'POST' || new URL(url).pathname !== '/session') return response;
+    const json = await response.json();
+    created = json.sessionId ?? json.value?.sessionId;
+    setTimeout(() => abort.abort(), 50);
+    await new Promise(r => setTimeout(r, 200));
+    return new Response(JSON.stringify(json));
+  }});
+  try {
+    const outcome = await runSession({task:'x', device, abort:abort.signal, log() {},
+      video:{start() { throw Error('unexpected video'); }}, signal:{exchange() { throw Error('unexpected signaling'); }}});
+    assert.equal(outcome.reason, 'Stopped');
+    assert.ok(created);
+    assert.equal(deletes, 1);
+    const until = Date.now() + 1000;
+    let now = await sessionId();
+    while (now !== null && Date.now() < until) { await new Promise(r => setTimeout(r, 100)); now = await sessionId(); }
+    assert.equal(now, null);
+  } finally {
+    if (created && await sessionId() === created)
+      await fetch(`${base}/session/${created}`, {method:'DELETE', signal:AbortSignal.timeout(5000)});
+  }
+});
