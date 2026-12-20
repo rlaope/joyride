@@ -15,12 +15,14 @@ TIMEOUT="${WDA_TIMEOUT:-180}"
 IPROXY="${IPROXY:-$(command -v iproxy || echo /opt/homebrew/bin/iproxy)}"
 
 usage() { echo "usage: $0 --sim UDID | --udid UDID --team TEAMID" >&2; exit 2; }
+# An option's value: present, and not the next option.
+value() { [ $# -ge 2 ] && [ -n "$2" ] && [ "${2#-}" = "$2" ] || usage; }
 SIM="" UDID="" TEAM=""
 while [ $# -gt 0 ]; do
   case "$1" in
-    --sim) SIM="${2:-}"; shift 2 ;;
-    --udid) UDID="${2:-}"; shift 2 ;;
-    --team) TEAM="${2:-}"; shift 2 ;;
+    --sim) value "$@"; SIM="$2"; shift 2 ;;
+    --udid) value "$@"; UDID="$2"; shift 2 ;;
+    --team) value "$@"; TEAM="$2"; shift 2 ;;
     -h|--help) usage ;;
     *) usage ;;
   esac
