@@ -1,0 +1,13 @@
+{
+  "name": "joyride-ios-dist",
+  "private": true,
+  "type": "module",
+  "description": "Builds the AltStore/SideStore source and the QR install page for the Joyride iPhone agent.",
+  "scripts": {
+    "qr": "node make-qr.mjs",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "qrcode": "1.5.4"
+  }
+}
