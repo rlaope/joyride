@@ -1,0 +1,104 @@
+name: iOS agent
+
+# Builds WebDriverAgent unsigned for iPhone, packages it as JoyrideAgent.ipa and
+# publishes it with an AltStore/SideStore source.json on the GitHub Release
+# ios-agent-vX.Y.Z. SideStore/AltStore sign it on the phone (see ios/INSTALL.md).
+on:
+  push:
+    tags: ['ios-agent-v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version X.Y.Z (release tag ios-agent-vX.Y.Z is created at this commit if missing)'
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ios-agent-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  WDA_TAG: v16.15.3
+  IPA: JoyrideAgent.ipa
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Version
+        id: v
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ]; then V="${GITHUB_REF_NAME#ios-agent-v}"; else V="$INPUT_VERSION"; fi
+          echo "$V" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "::error::version must be X.Y.Z, got '$V'"; exit 1; }
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "tag=ios-agent-v$V" >> "$GITHUB_OUTPUT"
+
+      - name: Test make-source
+        run: node --test ios/dist/make-source.test.mjs
+
+      - name: Check out WebDriverAgent ${{ env.WDA_TAG }}
+        run: git clone --quiet --depth 1 --branch "$WDA_TAG" https://github.com/appium/WebDriverAgent.git "$RUNNER_TEMP/wda"
+
+      - name: Build unsigned for iPhone
+        run: |
+          xcodebuild -version
+          xcodebuild -project "$RUNNER_TEMP/wda/WebDriverAgent.xcodeproj" -scheme WebDriverAgentRunner \
+            -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" ARCHS=arm64 \
+            build-for-testing | tail -n 30
+          test -d "$RUNNER_TEMP/dd/Build/Products/Debug-iphoneos/WebDriverAgentRunner-Runner.app"
+
+      - name: Package JoyrideAgent.ipa
+        run: |
+          OUT="$RUNNER_TEMP/out"; mkdir -p "$OUT/Payload"
+          APP="$OUT/Payload/WebDriverAgentRunner-Runner.app"
+          cp -R "$RUNNER_TEMP/dd/Build/Products/Debug-iphoneos/WebDriverAgentRunner-Runner.app" "$APP"
+          # As in WDA's own real-device package: drop the runner's top-level Frameworks
+          # so XCTest loads from the device's developer image; keep PlugIns/*.xctest.
+          rm -rf "$APP/Frameworks" "$APP"/PlugIns/*.dSYM
+          plutil -replace CFBundleDisplayName -string "Joyride Agent" "$APP/Info.plist"
+          plutil -extract CFBundleIdentifier raw "$APP/Info.plist"
+          test -d "$APP/PlugIns/WebDriverAgentRunner.xctest"
+          plutil -convert json -o "$OUT/Info.json" "$APP/Info.plist"
+          (cd "$OUT" && zip -qry "$GITHUB_WORKSPACE/$IPA" Payload)
+          shasum -a 256 "$IPA" | tee "$IPA.sha256"
+          ls -l "$IPA"
+
+      - name: Write source.json
+        run: |
+          node ios/dist/make-source.mjs --ipa "$IPA" --version "${{ steps.v.outputs.version }}" \
+            --info-plist "$RUNNER_TEMP/out/Info.json" --out source.json
+          node -e 'const s=require("./source.json"); if (JSON.stringify(s).includes("marketplaceID")) process.exit(1); console.log(JSON.stringify(s.apps[0].versions[0], null, 2))'
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.v.outputs.tag }}
+        run: |
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --target "$GITHUB_SHA" --title "Joyride Agent for iPhone ${{ steps.v.outputs.version }}" \
+              --notes "Unsigned WebDriverAgent ($WDA_TAG) built by GitHub Actions as Joyride Agent. Install on iPhone with SideStore/AltStore: see ios/INSTALL.md."
+          fi
+          gh release upload "$TAG" "$IPA" "$IPA.sha256" source.json --clobber
+
+      - name: Verify downloaded assets match source.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.v.outputs.tag }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/check" && cd "$RUNNER_TEMP/check"
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "$IPA" -p source.json
+          node -e '
+            const fs = require("fs"), crypto = require("crypto");
+            const v = JSON.parse(fs.readFileSync("source.json")).apps[0].versions[0];
+            const ipa = fs.readFileSync(process.env.IPA);
+            const sha = crypto.createHash("sha256").update(ipa).digest("hex");
+            console.log({ size: ipa.length, sha, listed: { size: v.size, sha: v.sha256 } });
+            if (ipa.length !== v.size || sha !== v.sha256) process.exit(1);'
