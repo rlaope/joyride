@@ -166,7 +166,15 @@ export class WdaDevice {
   // session exists or WDA confirmed the DELETE. A POST /session still in
   // flight is not waited for: its session is DELETEd in the background once
   // the id arrives, and close() reports false.
-  async close() {
+  // Concurrent callers (teardown and a forced stop) share one close, so WDA
+  // gets one DELETE and nobody reports the other's 404 as a failure.
+  close() {
+    if (this.closing) return this.closing;
+    this.closing = this.closeOnce().finally(() => { this.closing = undefined; });
+    return this.closing;
+  }
+
+  async closeOnce() {
     const creating = this.creating;
     if (creating) {
       console.error('Warning: WDA session creation still pending; it is closed once WDA answers');
@@ -178,6 +186,11 @@ export class WdaDevice {
     try {
       await this.request('DELETE', `/session/${id}`);
     } catch (error) {
+      // 404: WDA no longer has this session, which is what close() wants.
+      if (error instanceof WdaError && error.status === 404) {
+        if (this.session === id) this.session = undefined;
+        return true;
+      }
       console.error(`Warning: WDA session ${id} was not closed: ${error.message}`);
       return false;
     }

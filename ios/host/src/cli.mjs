@@ -32,7 +32,8 @@ function mjpegFor(wda) {
 // own UIKitApplication label (SideStore may append a team suffix).
 const RUNNER = /^\d+\t\S+\tUIKitApplication:com\.facebook\.WebDriverAgentRunner\.xctrunner(\.[A-Za-z0-9-]+)?(\[|$)/m;
 // devicectl tunnelState values for a phone that can be reached now.
-const REACHABLE = new Set(['connected', 'disconnected']);
+// CoreDevice's TunnelState is {unavailable, disconnected, connecting, connected}.
+const REACHABLE = new Set(['connected', 'connecting', 'disconnected']);
 
 function xcrun(args) {
   return new Promise((resolve, reject) => execFile('xcrun', args, {timeout:15000, maxBuffer:16 << 20},
@@ -184,6 +185,7 @@ export async function main(argv, {
   const onInterrupt = () => {
     if (++interrupts > 1) {
       if (interrupts === 2) forceStop();
+      else exit(130);  // a third Ctrl-C: leave now, even if WDA is wedged
       return;
     }
     err('Stopping...');
