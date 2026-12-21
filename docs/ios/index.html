@@ -1,91 +1,52 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Install OGDive Agent on iPhone</title>
-<link rel="icon" href="../icon.svg">
-<style>
-  :root { --ink:#1a1a22; --silver:#e6e8ef; --mint:#5fe0d6; --aqua:#2ec4c4; --blush:#f6b8c0; }
-  * { box-sizing:border-box; }
-  body { margin:0; color:var(--ink); font:16px/1.55 ui-rounded, "SF Pro Rounded", -apple-system, "Segoe UI", sans-serif;
-    background: radial-gradient(circle at 10% 6%, #dffaf7 0 20%, transparent 21%), radial-gradient(circle at 94% 34%, #fde9ec 0 13%, transparent 14%), repeating-linear-gradient(45deg,#f7f8fb 0 14px,#fff 14px 28px); }
-  main { max-width:820px; margin:0 auto; padding:28px 18px 72px; }
-  header, .note, figure, section { background:#fff; border:4px solid var(--ink); border-radius:28px; box-shadow:0 6px 0 var(--ink); transition:transform .25s cubic-bezier(.3,1.6,.5,1), box-shadow .25s; }
-  header:hover, .note:hover, figure:hover, section:hover { transform:translateY(-4px) rotate(-.6deg); box-shadow:0 10px 0 var(--ink); }
-  header { display:grid; grid-template-columns:auto 1fr; gap:20px; align-items:center; padding:20px 24px; }
-  header img { width:150px; height:150px; border-radius:36px; border:4px solid var(--ink); animation:bob 3.2s ease-in-out infinite; }
-  @keyframes bob { 0%,100% { transform:translateY(0) rotate(-3deg); } 50% { transform:translateY(-8px) rotate(3deg); } }
-  h1 { margin:0; font-size:clamp(28px,6vw,40px); line-height:1.1; } h1 b { color:var(--aqua); -webkit-text-stroke:1px var(--ink); }
-  .lede { margin-top:8px; font-weight:600; opacity:.8; }
-  .tag { display:inline-block; margin-top:10px; padding:3px 12px; border:3px solid var(--ink); border-radius:999px; background:var(--blush); font-weight:800; font-size:13px; }
-  .note { margin:22px 0; padding:14px 18px; background:#e9fbf9; }
-  .qrs { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:22px; margin:26px 0; }
-  figure { margin:0; padding:18px; text-align:center; } figure:nth-child(1) { rotate:-1.2deg; } figure:nth-child(2) { rotate:1.2deg; }
-  figure img { width:100%; max-width:260px; background:#fff; border-radius:16px; border:3px dashed var(--aqua); padding:8px; }
-  figcaption { margin-top:8px; font-weight:800; }
-  figure a { display:block; margin-top:6px; font-size:12px; word-break:break-all; opacity:.75; }
-  a { color:#138f8f; font-weight:700; }
-  .button { display:inline-block; padding:12px 22px; border:4px solid var(--ink); border-radius:999px; background:var(--mint); color:var(--ink); text-decoration:none; font-weight:900; box-shadow:0 5px 0 var(--ink); transition:transform .15s, box-shadow .15s; }
-  .button:hover { transform:translateY(-3px) scale(1.03); box-shadow:0 8px 0 var(--ink); }
-  section { margin-top:26px; padding:20px 24px; }
-  h2 { margin:0 0 8px; font-size:24px; } h2::before { content:"\2726  "; color:var(--aqua); }
-  li { margin:8px 0; } li::marker { color:var(--aqua); font-weight:900; }
-  code { font:13px ui-monospace, Menlo, monospace; background:var(--silver); padding:2px 6px; border-radius:8px; }
-  .spark { position:fixed; color:var(--aqua); font-size:22px; pointer-events:none; animation:twinkle 2.6s ease-in-out infinite; }
-  @keyframes twinkle { 0%,100% { opacity:.2; transform:scale(.7); } 50% { opacity:1; transform:scale(1.15) rotate(20deg); } }
-  footer { margin-top:28px; text-align:center; font-size:13px; opacity:.75; }
-  @media (max-width:560px) { header { grid-template-columns:1fr; text-align:center; justify-items:center; } header img { width:132px; height:132px; } }
-  @media (prefers-reduced-motion:reduce) { * { animation:none !important; transition:none !important; } }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Install OGDive Agent on iPhone</title>
+  <meta name="description" content="Install the OGDive iPhone agent with SideStore or AltStore. No App Store, no Xcode.">
+  <link rel="icon" href="../icon.svg">
+  <link rel="stylesheet" href="../brand/og.css">
 </head>
 <body>
-<span class="spark" style="top:9%;left:5%">&#10022;</span><span class="spark" style="top:24%;right:6%;animation-delay:.8s">&#10023;</span><span class="spark" style="bottom:12%;left:4%;animation-delay:1.4s">&#10022;</span>
-<main>
-<header>
-  <img src="icon.png" alt="OG-chan, the OGDive mascot, waving">
-  <div>
-    <h1><b>OGDive</b> Agent for iPhone</h1>
-    <div class="lede">The on-phone half of OGDive. Your Mac runs the Skydive host and drives it.</div>
-    <div class="tag">with OG-chan &#9825;</div>
-  </div>
-</header>
-
-<p class="note">You need <a href="https://sidestore.io">SideStore</a> (or AltStore) on the iPhone first. It signs the agent with your own Apple ID, so no App Store and no Xcode build are needed.</p>
-
-<div class="qrs">
-  <figure>
-    <img src="qr-source.svg" alt="QR code: add the OGDive source to SideStore">
-    <figcaption>Add the source to SideStore</figcaption>
-    <a href="sidestore://source?url=https://github.com/rlaope/ogdive/releases/latest/download/source.json">sidestore://source?url=https://github.com/rlaope/ogdive/releases/latest/download/source.json</a>
-  </figure>
-  <figure>
-    <img src="qr-altstore.svg" alt="QR code: add the OGDive source to AltStore">
-    <figcaption>Add the source to AltStore</figcaption>
-    <a href="altstore://source?url=https://github.com/rlaope/ogdive/releases/latest/download/source.json">altstore://source?url=https://github.com/rlaope/ogdive/releases/latest/download/source.json</a>
-  </figure>
-</div>
-
-<section>
-<p style="margin-top:0">Scan with the iPhone camera, or tap a link on the iPhone. Then open <b>OGDive</b> in the app's Sources and install <b>OGDive Agent</b>.
-Want to install the IPA once, without adding a source? Use <a href="sidestore://install?url=https://github.com/rlaope/ogdive/releases/latest/download/OGDiveAgent.ipa">this SideStore install link</a> (<a href="qr-install.svg">QR</a>).</p>
-
-<p><a class="button" href="https://github.com/rlaope/ogdive/releases/latest/download/OGDiveAgent.ipa">Download OGDiveAgent.ipa</a>
-&nbsp;<a href="https://github.com/rlaope/ogdive/releases/latest/download/OGDiveAgent.ipa.sha256">sha256</a>
-&nbsp;<a href="https://github.com/rlaope/ogdive/releases/latest/download/source.json">source.json</a></p>
-<p>The IPA is WebDriverAgent, built unsigned from source by this repo's GitHub Actions. SideStore signs it on your phone.</p>
-</section>
-<section>
-
-<h2>After install</h2>
-<ol>
-  <li><b>Turn on Developer Mode:</b> Settings → Privacy &amp; Security → Developer Mode, then restart when asked. The agent is an XCTest runner, and iOS only starts those in Developer Mode.</li>
-  <li><b>Connect to the Mac:</b> plug the iPhone in by USB, unlock it and tap <b>Trust This Computer</b>. Then on the Mac run <code>ios/wda/run-installed.sh</code>. It starts the agent with go-ios, so no Xcode is needed.</li>
-  <li><b>Run ogdive-ios:</b> <code>node ios/host/src/cli.mjs --udid &lt;UDID&gt; --task "..."</code></li>
-</ol>
-<p>A free Apple ID signature lasts 7 days. Refresh in SideStore before then. Full guide: <a href="https://github.com/rlaope/ogdive/blob/main/ios/INSTALL.md">ios/INSTALL.md</a>.</p>
-</section>
-<footer>OGDive is a fork of <a href="https://github.com/fundotinc/joyride">fundotinc/joyride</a> (MIT). Mascot: OG-chan. Not affiliated with OpenAI.</footer>
-</main>
+  <main>
+    <section class="og-hero">
+      <a class="og-tag" href="../">OGDive<br>iPhone agent</a>
+      <nav class="og-nav" aria-label="Main"><a href="../">Home</a><a href="https://github.com/rlaope/ogdive">Repo</a></nav>
+      <div class="og-board" aria-hidden="true" data-stickers="og-hi-die:4:20:170:-8,og-heart-die:80:12:130:9,og-ok-die:84:58:140:-6,og-mark:8:66:90:12,name-a1-og-ovals:60:78:170:-4"></div>
+      <p class="og-hero__kicker"><span>Scan</span><img src="../brand/stickers/og-mark.png" alt=""><span>install</span></p>
+      <h1 class="og-head og-hero__title" data-dodge><span class="og-warp" data-warp>OGDive</span><span class="og-warp" data-warp>Agent</span></h1>
+      <p class="og-hero__lede">OGDive Agent for iPhone: the on-phone half of OGDive. Your Mac runs the Skydive host and drives it. You need <a href="https://sidestore.io">SideStore</a> (or AltStore) on the iPhone first. It signs the agent with your own Apple ID, so no App Store and no Xcode build are needed.</p>
+      <div class="og-actions"><a class="og-btn" href="sidestore://source?url=https://github.com/rlaope/ogdive/releases/latest/download/source.json">Add to SideStore</a><a class="og-btn og-btn--ghost" href="https://github.com/rlaope/ogdive/releases/latest/download/OGDiveAgent.ipa">Download IPA</a></div>
+      <p class="og-note og-hero__note">drag me · throw me<br>peel a corner</p>
+    </section>
+    <div class="og-tape" aria-hidden="true"><div class="og-tape__track"><span>Scan · add source · install · trust · dive ·</span><span>Scan · add source · install · trust · dive ·</span></div></div>
+    <div class="og-tape og-tape--alt" aria-hidden="true"><div class="og-tape__track"><span>No App Store · no Xcode · SideStore signs it ·</span><span>No App Store · no Xcode · SideStore signs it ·</span></div></div>
+    <section class="og-section og-panel og-dome" id="install">
+      <div class="og-section__head"><p class="og-note">01 / Install</p><h2 class="og-head">Scan it.</h2>
+      <p>Scan with the iPhone camera, or tap a link on the iPhone. Then open <b>OGDive</b> in the app's Sources and install <b>OGDive Agent</b>.</p></div>
+      <div class="og-cards">
+<article class="og-card" style="--r:-2deg"><span class="og-card__no">1</span><img class="og-card__face" src="../brand/stickers/og-key-die.png" alt=""><h3>SideStore source</h3><div class="og-peel"><div class="og-peel__face"><a class="og-qr" href="sidestore://source?url=https://github.com/rlaope/ogdive/releases/latest/download/source.json"><img src="qr-source.svg" alt="QR code: add the OGDive source to SideStore"></a></div><i class="og-peel__flap"></i><span class="og-peel__grab" aria-hidden="true"></span></div><p><a href="sidestore://source?url=https://github.com/rlaope/ogdive/releases/latest/download/source.json">Add the source to SideStore</a></p><p class="og-card__link">sidestore://source?url=https://github.com/rlaope/ogdive/releases/latest/download/source.json</p></article>
+<article class="og-card" style="--r:2deg"><span class="og-card__no">2</span><img class="og-card__face" src="../brand/stickers/og-thanks-die.png" alt=""><h3>AltStore source</h3><div class="og-peel"><div class="og-peel__face"><a class="og-qr" href="altstore://source?url=https://github.com/rlaope/ogdive/releases/latest/download/source.json"><img src="qr-altstore.svg" alt="QR code: add the OGDive source to AltStore"></a></div><i class="og-peel__flap"></i><span class="og-peel__grab" aria-hidden="true"></span></div><p><a href="altstore://source?url=https://github.com/rlaope/ogdive/releases/latest/download/source.json">Add the source to AltStore</a></p><p class="og-card__link">altstore://source?url=https://github.com/rlaope/ogdive/releases/latest/download/source.json</p></article>
+<article class="og-card" style="--r:-1.5deg"><span class="og-card__no">3</span><img class="og-card__face" src="../brand/stickers/og-yay-die.png" alt=""><h3>One-off install</h3><div class="og-peel"><div class="og-peel__face"><a class="og-qr" href="sidestore://install?url=https://github.com/rlaope/ogdive/releases/latest/download/OGDiveAgent.ipa"><img src="qr-install.svg" alt="QR code: install OGDiveAgent.ipa with SideStore"></a></div><i class="og-peel__flap"></i><span class="og-peel__grab" aria-hidden="true"></span></div><p>Want to install the IPA once, without adding a source? Use this <a href="sidestore://install?url=https://github.com/rlaope/ogdive/releases/latest/download/OGDiveAgent.ipa">SideStore install link</a> (<a href="qr-install.svg">QR</a>).</p><p><a href="https://github.com/rlaope/ogdive/releases/latest/download/OGDiveAgent.ipa">Download OGDiveAgent.ipa</a> · <a href="https://github.com/rlaope/ogdive/releases/latest/download/OGDiveAgent.ipa.sha256">sha256</a> · <a href="https://github.com/rlaope/ogdive/releases/latest/download/source.json">source.json</a></p><p>The IPA is WebDriverAgent, built unsigned from source by this repo's GitHub Actions. SideStore signs it on your phone.</p></article>
+      </div>
+    </section>
+    <section class="og-band" aria-hidden="true"><svg viewBox="0 0 1760 540"><defs><path id="og-band-path" d="M-200 330C200 120 560 120 900 260s760 160 1060-40"/></defs><path class="og-band__tape" d="M-200 330C200 120 560 120 900 260s760 160 1060-40"/><text class="og-band__text"><textPath href="#og-band-path">Developer Mode · trust · run-installed.sh · dive · Developer Mode · trust · run-installed.sh · dive ·<animate attributeName="startOffset" from="0%" to="-50%" dur="24s" repeatCount="indefinite"/></textPath></text></svg></section>
+    <section class="og-section" id="after">
+      <div class="og-section__head"><p class="og-note">02 / After install</p><h2 class="og-head">Make it stick.</h2></div>
+      <div class="og-cards">
+<article class="og-card" style="--r:1.5deg"><span class="og-card__no">A</span><img class="og-card__face" src="../brand/stickers/og-sleepy-die.png" alt=""><h3>Developer Mode</h3><p>Settings → Privacy &amp; Security → Developer Mode, then restart when asked. The agent is an XCTest runner, and iOS only starts those in Developer Mode.</p></article>
+<article class="og-card" style="--r:-2deg"><span class="og-card__no">B</span><img class="og-card__face" src="../brand/stickers/og-laptop-die.png" alt=""><h3>Connect to the Mac</h3><p>Plug the iPhone in by USB, unlock it and tap <b>Trust This Computer</b>. Then on the Mac run <code>ios/wda/run-installed.sh</code>. It starts the agent with go-ios, so no Xcode is needed.</p></article>
+<article class="og-card" style="--r:1deg"><span class="og-card__no">C</span><img class="og-card__face" src="../brand/stickers/og-master-die.png" alt=""><h3>Run ogdive-ios</h3><p><code>node ios/host/src/cli.mjs --udid &lt;UDID&gt; --task "..."</code></p><p>A free Apple ID signature lasts 7 days. Refresh in SideStore before then. Full guide: <a href="https://github.com/rlaope/ogdive/blob/main/ios/INSTALL.md">ios/INSTALL.md</a>.</p></article>
+      </div>
+    </section>
+  </main>
+  <footer class="og-footer og-panel og-dome">
+    <div class="og-head og-footer__word" lang="en">OGDive</div>
+    <div class="og-footer__pile"><div class="og-board" aria-hidden="true" data-stickers="og-cry-die:6:10:110:-12,og-panic-die:30:22:100:8,og-sleep-die:56:6:120:-5,og-ok-die:82:18:110:10"></div></div>
+    <p>OGDive is a fork of <a href="https://github.com/fundotinc/joyride">fundotinc/joyride</a> (MIT). Mascot: 오게짱 (OG-chan). Not affiliated with OpenAI.</p>
+    <p class="og-credit">Stickers by 건호 (<a href="https://og-sticker2-cwut.2rami.dev/">OpenGateway Sticker Dept.</a>) · Sionic AI</p>
+  </footer>
+  <script src="../brand/og.js"></script>
 </body>
 </html>

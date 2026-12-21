@@ -1,8 +1,8 @@
 # <img src="docs/icon.svg" width="40" height="40" align="absmiddle" alt=""> OGDive
 
-<p align="center"><img src="docs/ogdive-hero.jpg" width="420" alt="OG-chan, the OGDive mascot, waving"></p>
+<p align="center"><img src="docs/ogdive-stickers.jpg" width="720" alt="오게짱 (OG-chan) die-cut stickers by 건호, OpenGateway Sticker Dept."></p>
 
-> OGDive is a fork of [fundotinc/joyride](https://github.com/fundotinc/joyride) (MIT), restyled with OG-chan from OpenGateway. iPhone install page: https://rlaope.github.io/ogdive/ios/
+> OGDive is a fork of [fundotinc/joyride](https://github.com/fundotinc/joyride) (MIT), restyled with 오게짱 (OG-chan) from OpenGateway. Site: https://rlaope.github.io/ogdive/ · iPhone: https://rlaope.github.io/ogdive/ios/ · Stickers by 건호 ([OpenGateway Sticker Dept.](https://og-sticker2-cwut.2rami.dev/)), Sionic AI.
 
 An experimental port of OpenAI's Skydive to Android. **[Install Here](https://github.com/rlaope/ogdive/releases/latest)**
 
