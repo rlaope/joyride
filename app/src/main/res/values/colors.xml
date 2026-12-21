@@ -1,8 +1,8 @@
 <resources>
     <color name="joyride_blue">#2EC4C4</color>
-    <color name="og_ink">#1A1A22</color>
-    <color name="og_mint">#5FE0D6</color>
-    <color name="og_aqua">#2EC4C4</color>
-    <color name="og_silver">#E6E8EF</color>
+    <color name="og_ink">#090A0C</color>
+    <color name="og_mint">#33CFE5</color>
+    <color name="og_aqua">#0085FF</color>
+    <color name="og_silver">#EEF2F8</color>
     <color name="og_blush">#F6B8C0</color>
 </resources>

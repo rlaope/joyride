@@ -1,0 +1,156 @@
+/* OGDive pages in the style of OpenGateway Sticker Dept. (https://og-sticker2-cwut.2rami.dev/, stickers by 건호)
+   Palette, fonts and shapes follow its theme.css / shared.css. */
+@import url("https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800;900&family=Geist+Mono:wght@400;500;600&display=swap");
+@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css");
+
+:root {
+  --bg: #090a0c; --surface: #0f131a; --raised: #161b24; --line: #343b4b;
+  --ink: #c5cbd8; --ink-bright: #eef2f8; --dim: #7f879a;
+  --accent: #0085ff; --accent-soft: #8fb8ff; --cyan: #33cfe5; --navy: #0b2a5b; --teal: #1f6c74;
+  --sans: "Pretendard Variable", "Geist", "Apple SD Gothic Neo", system-ui, sans-serif;
+  --display: "Geist", "Pretendard Variable", "Apple SD Gothic Neo", sans-serif;
+  --mono: "Geist Mono", ui-monospace, monospace;
+  --pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --curve: clamp(48px, 11vw, 160px);
+  --dots: radial-gradient(circle, rgba(197, 203, 216, 0.09) 1px, transparent 1.4px);
+  --shadow: 0 6px 18px rgba(0, 0, 0, .45);
+  --lift: 0 18px 44px rgba(0, 0, 0, .55);
+}
+* { box-sizing: border-box; }
+html { background: var(--bg); overflow-x: clip; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); line-height: 1.55; -webkit-font-smoothing: antialiased; overflow-x: clip; }
+main, footer { position: relative; z-index: 1; }
+a { color: var(--cyan); }
+code { font-family: var(--mono); font-size: .88em; color: var(--ink-bright); background: rgba(143, 184, 255, .1); padding: .1em .35em; border-radius: 6px; overflow-wrap: anywhere; }
+
+.og-head { font-family: var(--display); font-weight: 800; text-transform: uppercase; line-height: .84; letter-spacing: -.045em; color: var(--ink-bright); margin: 0; }
+.og-mono { font-family: var(--mono); font-weight: 500; letter-spacing: .06em; text-transform: uppercase; }
+.og-note { font: 500 13px/1.4 var(--mono); letter-spacing: .04em; text-transform: uppercase; color: var(--cyan); margin: 0; }
+
+/* aurora behind everything */
+.og-aurora { position: fixed; inset: -20vh -20vw; z-index: 0; pointer-events: none; overflow: hidden; }
+.og-aurora i { position: absolute; border-radius: 50%; filter: blur(70px); opacity: .55; mix-blend-mode: screen; }
+.og-aurora i:nth-child(1) { left: 8%; top: 20%; width: 90vw; height: 16vw; background: linear-gradient(90deg, transparent, var(--teal), #2a8f9a, transparent); rotate: -18deg; animation: og-drift 38s ease-in-out infinite alternate; }
+.og-aurora i:nth-child(2) { left: 30%; top: 55%; width: 80vw; height: 12vw; background: linear-gradient(90deg, transparent, #1c4f9c, var(--accent), transparent); rotate: 24deg; opacity: .4; animation: og-drift 46s ease-in-out -12s infinite alternate-reverse; }
+.og-aurora i:nth-child(3) { left: -10%; top: 70%; width: 70vw; height: 10vw; background: linear-gradient(90deg, transparent, #2f7d86, #6fb7c4, transparent); rotate: -8deg; opacity: .35; animation: og-drift 52s ease-in-out -20s infinite alternate; }
+@keyframes og-drift { from { transform: translate3d(-6vw, -4vh, 0) scaleX(.9); } to { transform: translate3d(8vw, 5vh, 0) scaleX(1.15); } }
+
+/* top-left ticket */
+.og-tag { position: absolute; z-index: 5; top: 18px; left: 16px; padding-left: 14px; font: 500 12px/1.3 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-bright); text-decoration: none; }
+.og-tag::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background-image: radial-gradient(circle, var(--cyan) 42%, transparent 45%); background-size: 4px 7px; background-repeat: repeat-y; }
+.og-nav { position: absolute; z-index: 5; top: 0; right: 16px; display: flex; gap: 6px; }
+.og-nav a { display: block; padding: 18px 14px 20px; background: var(--raised); color: var(--ink-bright); font: 800 13px/1 var(--display); text-transform: uppercase; text-decoration: none; clip-path: polygon(0 0, 100% 0, 100% 100%, 87.5% 90%, 75% 100%, 62.5% 90%, 50% 100%, 37.5% 90%, 25% 100%, 12.5% 90%, 0 100%); box-shadow: inset 0 -2px 0 var(--cyan); transition: padding .4s var(--pop); }
+.og-nav a:hover, .og-nav a:focus-visible { padding-top: 26px; }
+
+/* panels */
+.og-panel { position: relative; background: var(--surface); box-shadow: inset 0 1px 0 rgba(143, 184, 255, .16); }
+.og-panel::before { content: ""; position: absolute; inset: 0; background-image: var(--dots); background-size: 22px 22px; pointer-events: none; border-radius: inherit; }
+.og-dome { border-top-left-radius: 50% var(--curve); border-top-right-radius: 50% var(--curve); }
+
+/* warped big letters (arc) */
+.og-warp { display: flex; justify-content: center; align-items: flex-end; --arc-drop: 1.2vw; --arc-tilt: 7deg; }
+.og-warp .ch { display: inline-block; transform-origin: 50% 100%; --u: calc(2 * var(--i) / max(1, var(--n) - 1) - 1); transform: translateY(calc(var(--arc-drop) * (1 - var(--u) * var(--u)) * -1)) rotate(calc(var(--u) * var(--arc-tilt))); }
+.og-warp .sp { display: inline-block; width: .22em; }
+
+/* hero */
+.og-hero { position: relative; min-height: min(100svh, 920px); padding: 96px 4vw calc(var(--curve) + 40px); display: grid; align-content: center; justify-items: center; text-align: center; }
+.og-hero__kicker { display: flex; align-items: center; gap: 14px; font: 800 clamp(14px, 1.6vw, 22px)/1 var(--display); text-transform: uppercase; color: var(--ink-bright); }
+.og-hero__kicker img { width: clamp(18px, 1.8vw, 26px); }
+.og-hero__title { font-size: clamp(64px, 15vw, 240px); margin: .18em 0 .12em; }
+.og-hero__lede { max-width: 34em; font-size: clamp(16px, 1.4vw, 19px); color: var(--ink); margin: 0 auto; }
+.og-hero__note { position: absolute; right: 6vw; bottom: calc(var(--curve) + 24px); text-align: right; }
+
+/* the sticker board: drag & throw */
+.og-board { position: absolute; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; }
+.og-sticker { position: absolute; left: 0; top: 0; width: var(--w, 150px); height: auto; pointer-events: auto; cursor: grab; touch-action: none; user-select: none; -webkit-user-drag: none; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, .55)); will-change: transform; }
+.og-sticker.is-held { cursor: grabbing; filter: drop-shadow(0 22px 30px rgba(0, 0, 0, .6)); }
+
+/* CTA buttons — round explore badge + sticker pills */
+.og-actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 28px; }
+.og-btn { display: inline-flex; align-items: center; gap: 10px; padding: 14px 22px; border-radius: 999px; background: var(--ink-bright); color: var(--navy); font: 800 15px/1 var(--display); text-transform: uppercase; letter-spacing: -.01em; text-decoration: none; box-shadow: 0 0 0 4px var(--accent), var(--shadow); transition: scale .4s var(--pop), rotate .4s var(--pop); }
+.og-btn:hover, .og-btn:focus-visible { scale: 1.06; rotate: -3deg; }
+.og-btn--ghost { background: var(--raised); color: var(--ink-bright); box-shadow: 0 0 0 2px var(--line), var(--shadow); }
+.og-explore { position: relative; width: 140px; height: 140px; border-radius: 50%; background: var(--ink-bright); color: var(--navy); display: grid; place-items: center; text-decoration: none; box-shadow: var(--shadow); transition: scale .4s var(--pop), rotate .4s var(--pop); }
+.og-explore:hover, .og-explore:focus-visible { scale: 1.06; rotate: -4deg; }
+.og-explore svg { position: absolute; inset: 6%; width: 88%; height: 88%; animation: og-spin 12s linear infinite; }
+.og-explore text { font: 600 14px var(--mono); letter-spacing: .14em; fill: currentColor; text-transform: uppercase; }
+.og-explore b { width: 46%; height: 46%; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font: 800 18px var(--display); text-transform: uppercase; }
+@keyframes og-spin { to { transform: rotate(360deg); } }
+
+/* marquees: straight tape + curved band */
+.og-tape { position: relative; z-index: 2; overflow: hidden; background: var(--accent); color: #fff; rotate: -2deg; margin: -18px -2vw 0; padding: 12px 0; box-shadow: var(--shadow); }
+.og-tape__track { display: flex; width: max-content; animation: og-marquee 26s linear infinite; }
+.og-tape span { font: 800 clamp(18px, 2.2vw, 30px)/1 var(--display); text-transform: uppercase; letter-spacing: -.02em; white-space: nowrap; padding-right: .6em; }
+.og-tape--alt { background: var(--cyan); color: var(--navy); rotate: 2deg; margin-top: 8px; }
+.og-tape--alt .og-tape__track { animation-direction: reverse; animation-duration: 32s; }
+@keyframes og-marquee { to { transform: translateX(-50%); } }
+.og-band { position: relative; z-index: 2; margin: -6vw 0 -4vw; pointer-events: none; }
+.og-band svg { display: block; width: 100%; height: auto; overflow: visible; }
+.og-band__tape { fill: none; stroke: var(--ink-bright); stroke-width: 74; }
+.og-band__text { font: 800 46px var(--display); text-transform: uppercase; letter-spacing: -.02em; fill: var(--navy); }
+
+/* sections */
+.og-section { position: relative; padding: calc(var(--curve) + 40px) 5vw 96px; }
+.og-section__head { display: grid; gap: 10px; justify-items: center; text-align: center; margin-bottom: 48px; }
+.og-section__head h2 { font-size: clamp(40px, 7vw, 108px); }
+.og-section__head p { max-width: 36em; margin: 0; }
+
+/* die-cut sticker cards: white border, soft drop shadow, slight tilt */
+.og-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 40px 32px; max-width: 1180px; margin: 0 auto; }
+.og-card { position: relative; background: var(--ink-bright); color: var(--navy); border-radius: 26px; padding: 22px 22px 24px; box-shadow: 0 0 0 7px #fff, 0 0 0 9px rgba(0, 0, 0, .08), var(--lift); rotate: var(--r, 0deg); transition: rotate .5s var(--pop), scale .5s var(--pop); }
+.og-card:hover, .og-card:focus-within { rotate: 0deg; scale: 1.02; }
+.og-card h3 { font: 800 22px/1 var(--display); text-transform: uppercase; letter-spacing: -.03em; margin: 0 0 8px; }
+.og-card p { margin: 0 0 12px; font-size: 15px; color: #26324a; }
+.og-card a { color: var(--accent); font-weight: 600; }
+.og-card code { color: var(--navy); background: rgba(11, 42, 91, .08); }
+.og-card__no { position: absolute; top: -18px; left: -12px; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #fff; font: 800 18px var(--display); box-shadow: 0 0 0 4px #fff, var(--shadow); }
+.og-card__face { position: absolute; right: -18px; top: -42px; width: 70px; rotate: 10deg; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .35)); pointer-events: none; }
+.og-qr { display: block; width: 100%; max-width: 220px; aspect-ratio: 1; margin: 6px auto 14px; background: #fff; border-radius: 14px; padding: 10px; }
+.og-qr img { width: 100%; height: 100%; display: block; }
+.og-card__link { font: 500 11px/1.4 var(--mono); word-break: break-all; color: #4a5672; margin: 0; }
+
+/* peel a corner: drag the corner, it folds back to the sticker's grey backing */
+.og-peel { --p: 0; position: relative; display: block; width: fit-content; margin: 0 auto; touch-action: none; }
+.og-peel__face { clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--p) * 100%), calc(100% - var(--p) * 100%) 100%, 0 100%); transition: clip-path .5s var(--pop); }
+.og-peel__flap { position: absolute; right: 0; bottom: 0; width: calc(var(--p) * 100%); height: calc(var(--p) * 100%); background: linear-gradient(135deg, #f4f6fa 0 48%, #d9dee8 50%, #b9c1d0 100%); clip-path: polygon(0 0, 100% 0, 0 100%); transform-origin: 0 0; border-radius: 0 0 0 10px; filter: drop-shadow(-4px -4px 6px rgba(0, 0, 0, .35)); pointer-events: none; transition: width .5s var(--pop), height .5s var(--pop); translate: 0 0; }
+.og-peel__grab { position: absolute; right: -6px; bottom: -6px; width: 56px; height: 56px; cursor: grab; border-radius: 50%; }
+.og-peel.is-peeling .og-peel__face, .og-peel.is-peeling .og-peel__flap { transition: none; }
+.og-peel:hover:not(.is-peeling) { --p: .12; }
+
+/* footer */
+.og-footer { position: relative; z-index: 2; padding: calc(var(--curve) + 32px) 5vw 32px; text-align: center; overflow: hidden; }
+.og-footer__word { font-size: clamp(56px, 15vw, 230px); font-weight: 900; line-height: .8; color: color-mix(in oklab, var(--ink-bright) 86%, var(--accent-soft)); }
+.og-footer__pile { position: relative; height: 200px; margin-top: -60px; }
+.og-footer p { font: 400 12px/1.7 var(--mono); letter-spacing: .04em; color: var(--dim); margin: 8px auto 0; max-width: 60em; }
+.og-footer a { color: var(--ink); }
+
+/* cursor: arrow + the chibi's face pops out of the pointer */
+@media (hover: hover) and (pointer: fine) { html.has-cursor, html.has-cursor a, html.has-cursor button, html.has-cursor .og-sticker { cursor: none; } }
+.og-cursor { position: fixed; z-index: 1000; left: 0; top: 0; width: 30px; height: 36px; pointer-events: none; opacity: 0; transition: opacity .2s, scale .24s var(--ease), rotate .24s var(--ease); transform-origin: 6px 4px; rotate: 7deg; }
+.og-cursor.is-on { opacity: 1; }
+.og-cursor.is-live { scale: 1.18; rotate: -1deg; }
+.og-cursor path { fill: var(--ink-bright); stroke: var(--accent); stroke-width: 1.6; stroke-linejoin: round; }
+.og-peek { position: fixed; z-index: 999; left: 0; top: 0; width: 128px; height: 104px; pointer-events: none; overflow: hidden; }
+.og-peek img { position: absolute; left: 0; top: 0; width: 128px; height: auto; transform: translateY(100%) rotate(14deg); transform-origin: 50% 100%; transition: transform .42s var(--pop); filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .45)); }
+.og-peek.is-out img { transform: translateY(0) rotate(-4deg); }
+.og-peek.is-big img { transform: translateY(-6%) rotate(-10deg) scale(1.06); }
+.og-peek::after { content: ""; position: absolute; left: 6px; right: 6px; bottom: 0; height: 4px; border-radius: 4px; background: var(--cyan); box-shadow: 0 0 10px var(--cyan); opacity: 0; transition: opacity .2s; }
+.og-peek.is-out::after { opacity: 1; }
+
+.og-credit { display: inline-flex; align-items: center; gap: 10px; }
+
+@media (max-width: 743px) {
+  .og-nav a { padding: 14px 10px 16px; font-size: 12px; }
+  .og-hero { padding-top: 84px; }
+  .og-hero__note { position: static; margin-top: 24px; text-align: center; }
+  .og-warp { --arc-drop: 2.4vw; }
+  .og-cards { gap: 44px; }
+  .og-card { rotate: 0deg; }
+  .og-explore { width: 112px; height: 112px; }
+  .og-band { margin: -2vw 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .og-aurora i, .og-tape__track, .og-explore svg { animation: none !important; }
+  * { transition-duration: 0s !important; }
+}
