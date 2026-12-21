@@ -60,7 +60,7 @@
   const face = peek.firstChild;
   let faceIdx = 0, idle = 0;
   const nextFace = () => { faceIdx = (faceIdx + 1) % FACES.length; face.src = FACES[faceIdx]; };
-  const placePeek = (x, y) => { peek.style.translate = `${x + 14}px ${y - 78}px`; };
+  const placePeek = (x, y) => { peek.style.translate = `${x + 14}px ${y - 108}px`; };
   const popOut = (ms) => { peek.classList.add("is-out"); clearTimeout(idle); idle = setTimeout(() => peek.classList.remove("is-out", "is-big"), ms); };
   const live = (t) => !!t?.closest?.("a, button, .og-sticker, .og-peel__grab");
   if (fine) {
@@ -77,7 +77,7 @@
       placePeek(e.clientX, e.clientY);
       const o = live(e.target);
       if (o !== over) { over = o; cur.classList.toggle("is-live", o); peek.classList.toggle("is-big", o); }
-      popOut(o ? 2400 : 1500);
+      popOut(o ? 4000 : 3000);
     }, { passive: true });
     addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse") { nextFace(); popOut(1400); } });
     document.addEventListener("mouseleave", () => { cur.classList.remove("is-on"); peek.classList.remove("is-out"); });

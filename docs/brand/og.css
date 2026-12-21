@@ -131,8 +131,8 @@ code { font-family: var(--mono); font-size: .88em; color: var(--ink-bright); bac
 .og-cursor.is-on { opacity: 1; }
 .og-cursor.is-live { scale: 1.18; rotate: -1deg; }
 .og-cursor path { fill: var(--ink-bright); stroke: var(--accent); stroke-width: 1.6; stroke-linejoin: round; }
-.og-peek { position: fixed; z-index: 999; left: 0; top: 0; width: 92px; height: 74px; pointer-events: none; overflow: hidden; }
-.og-peek img { position: absolute; left: 0; top: 0; width: 92px; height: auto; transform: translateY(100%) rotate(14deg); transform-origin: 50% 100%; transition: transform .42s var(--pop); filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .45)); }
+.og-peek { position: fixed; z-index: 999; left: 0; top: 0; width: 128px; height: 104px; pointer-events: none; overflow: hidden; }
+.og-peek img { position: absolute; left: 0; top: 0; width: 128px; height: auto; transform: translateY(100%) rotate(14deg); transform-origin: 50% 100%; transition: transform .42s var(--pop); filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .45)); }
 .og-peek.is-out img { transform: translateY(0) rotate(-4deg); }
 .og-peek.is-big img { transform: translateY(-6%) rotate(-10deg) scale(1.06); }
 .og-peek::after { content: ""; position: absolute; left: 6px; right: 6px; bottom: 0; height: 4px; border-radius: 4px; background: var(--cyan); box-shadow: 0 0 10px var(--cyan); opacity: 0; transition: opacity .2s; }
