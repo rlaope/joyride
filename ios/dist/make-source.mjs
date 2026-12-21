@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Write the AltStore/SideStore source (source.json) for the Joyride iPhone agent.
-//   node ios/dist/make-source.mjs --ipa JoyrideAgent.ipa --version 0.1.0 \
+// Write the AltStore/SideStore source (source.json) for the OGDive iPhone agent.
+//   node ios/dist/make-source.mjs --ipa OGDiveAgent.ipa --version 0.1.0 \
 //     [--info-plist Info.json] [--date 2026-12-20] [--out source.json]
 // --info-plist is the agent's Info.plist converted to JSON (plutil -convert json);
 // its *UsageDescription keys and MinimumOSVersion go into the source, because
@@ -10,8 +10,8 @@ import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-export const REPO = 'rlaope/joyride';
-export const IPA_NAME = 'JoyrideAgent.ipa';
+export const REPO = 'rlaope/ogdive';
+export const IPA_NAME = 'OGDiveAgent.ipa';
 export const BUNDLE_ID = 'com.facebook.WebDriverAgentRunner.xctrunner';
 export const SOURCE_URL = `https://github.com/${REPO}/releases/latest/download/source.json`;
 export const LATEST_IPA_URL = `https://github.com/${REPO}/releases/latest/download/${IPA_NAME}`;
@@ -37,30 +37,30 @@ export function buildSource({ version, date, size, sha256, infoPlist = {} }) {
     version,
     buildVersion: version,
     date,
-    localizedDescription: `Joyride agent ${version}, WebDriverAgent built unsigned by GitHub Actions from ${REPO}.`,
+    localizedDescription: `OGDive agent ${version}, WebDriverAgent built unsigned by GitHub Actions from ${REPO}.`,
     downloadURL: ipaUrl(version),
     size,
     sha256,
   };
   if (infoPlist.MinimumOSVersion) appVersion.minOSVersion = String(infoPlist.MinimumOSVersion);
   return {
-    name: 'Joyride',
+    name: 'OGDive',
     identifier: 'inc.fun.joyride.ios',
     sourceURL: SOURCE_URL,
-    subtitle: 'The iPhone agent for Joyride, driven by your Mac.',
-    description: 'Joyride Agent is the on-phone half of Joyride for iPhone. Install it here, then run the Joyride host on your Mac.',
+    subtitle: 'The iPhone agent for OGDive, driven by your Mac.',
+    description: 'OGDive Agent is the on-phone half of OGDive for iPhone. Install it here, then run the OGDive host on your Mac.',
     iconURL: ICON_URL,
     website: `https://github.com/${REPO}`,
     tintColor: '#206df3',
     apps: [{
-      name: 'Joyride Agent',
+      name: 'OGDive Agent',
       bundleIdentifier: BUNDLE_ID,
-      developerName: 'Joyride contributors',
-      subtitle: 'The agent the Joyride Mac host drives.',
+      developerName: 'OGDive contributors',
+      subtitle: 'The agent the OGDive Mac host drives.',
       localizedDescription: [
-        'Joyride Agent is WebDriverAgent (Apple XCTest UI automation as a small HTTP server), built from source by this repo\'s CI.',
-        'It is not a standalone app: opening it does nothing useful. The Joyride host on your Mac starts it over USB, reads the screen and sends taps, swipes and typing for a Skydive session.',
-        'It needs Developer Mode on the iPhone and a Mac running ios/wda/run-installed.sh and the joyride-ios host.',
+        'OGDive Agent is WebDriverAgent (Apple XCTest UI automation as a small HTTP server), built from source by this repo\'s CI.',
+        'It is not a standalone app: opening it does nothing useful. The OGDive host on your Mac starts it over USB, reads the screen and sends taps, swipes and typing for a Skydive session.',
+        'It needs Developer Mode on the iPhone and a Mac running ios/wda/run-installed.sh and the ogdive-ios host.',
       ].join('\n\n'),
       iconURL: ICON_URL,
       tintColor: '#206df3',

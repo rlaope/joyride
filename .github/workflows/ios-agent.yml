@@ -1,6 +1,6 @@
 name: iOS agent
 
-# Builds WebDriverAgent unsigned for iPhone, packages it as JoyrideAgent.ipa and
+# Builds WebDriverAgent unsigned for iPhone, packages it as OGDiveAgent.ipa and
 # publishes it with an AltStore/SideStore source.json on the GitHub Release
 # ios-agent-vX.Y.Z. SideStore/AltStore sign it on the phone (see ios/INSTALL.md).
 on:
@@ -21,7 +21,7 @@ concurrency:
 
 env:
   WDA_TAG: v16.15.3
-  IPA: JoyrideAgent.ipa
+  IPA: OGDiveAgent.ipa
 
 jobs:
   build:
@@ -55,7 +55,7 @@ jobs:
             build-for-testing | tail -n 30
           test -d "$RUNNER_TEMP/dd/Build/Products/Debug-iphoneos/WebDriverAgentRunner-Runner.app"
 
-      - name: Package JoyrideAgent.ipa
+      - name: Package OGDiveAgent.ipa
         run: |
           OUT="$RUNNER_TEMP/out"; mkdir -p "$OUT/Payload"
           APP="$OUT/Payload/WebDriverAgentRunner-Runner.app"
@@ -63,7 +63,7 @@ jobs:
           # As in WDA's own real-device package: drop the runner's top-level Frameworks
           # so XCTest loads from the device's developer image; keep PlugIns/*.xctest.
           rm -rf "$APP/Frameworks" "$APP"/PlugIns/*.dSYM
-          plutil -replace CFBundleDisplayName -string "Joyride Agent" "$APP/Info.plist"
+          plutil -replace CFBundleDisplayName -string "OGDive Agent" "$APP/Info.plist"
           plutil -extract CFBundleIdentifier raw "$APP/Info.plist"
           test -d "$APP/PlugIns/WebDriverAgentRunner.xctest"
           plutil -convert json -o "$OUT/Info.json" "$APP/Info.plist"
@@ -83,8 +83,8 @@ jobs:
           TAG: ${{ steps.v.outputs.tag }}
         run: |
           if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" --target "$GITHUB_SHA" --title "Joyride Agent for iPhone ${{ steps.v.outputs.version }}" \
-              --notes "Unsigned WebDriverAgent ($WDA_TAG) built by GitHub Actions as Joyride Agent. Install on iPhone with SideStore/AltStore: see ios/INSTALL.md."
+            gh release create "$TAG" --target "$GITHUB_SHA" --title "OGDive Agent for iPhone ${{ steps.v.outputs.version }}" \
+              --notes "Unsigned WebDriverAgent ($WDA_TAG) built by GitHub Actions as OGDive Agent. Install on iPhone with SideStore/AltStore: see ios/INSTALL.md."
           fi
           gh release upload "$TAG" "$IPA" "$IPA.sha256" source.json --clobber
 
