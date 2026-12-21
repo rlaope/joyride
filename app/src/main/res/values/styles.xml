@@ -8,7 +8,7 @@
     </style>
     <style name="OptionsDialog" parent="android:style/Theme.Material.Dialog.Alert">
         <item name="android:windowBackground">@drawable/dialog_panel</item>
-        <item name="android:colorAccent">#67B3FF</item>
+        <item name="android:colorAccent">@color/og_mint</item>
     </style>
     <style name="App" parent="android:style/Theme.Material.NoActionBar">
         <item name="android:windowBackground">#000000</item>

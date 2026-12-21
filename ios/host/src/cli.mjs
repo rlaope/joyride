@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// joyride-ios: drive an iPhone (or simulator) running WebDriverAgent with one
+// ogdive-ios (formerly joyride-ios): drive an iPhone (or simulator) running WebDriverAgent with one
 // typed Skydive session from this Mac.
-//   joyride-ios [--sim UDID | --udid UDID] [--wda http://127.0.0.1:8100] --task "..."
-//   joyride-ios login
+//   ogdive-ios [--sim UDID | --udid UDID] [--wda http://127.0.0.1:8100] --task "..."
+//   ogdive-ios login
 // Exit code: 0 finished, 2 Skydive access denied or an empty --sim/--udid, 1 anything else.
 import {execFile} from 'node:child_process';
 import {spawn} from 'node:child_process';
@@ -13,8 +13,8 @@ import {AuthError, loadCredentials, login} from './auth.mjs';
 import {WdaDevice} from './device.mjs';
 import {runSession} from './peer.mjs';
 
-const USAGE = `usage: joyride-ios [--sim UDID | --udid UDID] [--wda URL] [--mjpeg URL] --task "..."
-       joyride-ios login`;
+const USAGE = `usage: ogdive-ios [--sim UDID | --udid UDID] [--wda URL] [--mjpeg URL] --task "..."
+       ogdive-ios login`;
 
 function openUrl(url) {
   spawn('open', [url], {stdio:'ignore', detached:true}).unref();
@@ -179,7 +179,7 @@ export async function main(argv, {
       return device.close();
     })().catch(() => false);
     const closed = await Promise.race([closing, new Promise(r => setTimeout(() => r(false), forceMs).unref?.())]);
-    if (!closed) err('Warning: the WDA session may still be open; the next joyride-ios run replaces it');
+    if (!closed) err('Warning: the WDA session may still be open; the next ogdive-ios run replaces it');
     exit(130);
   };
   const onInterrupt = () => {

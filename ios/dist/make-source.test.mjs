@@ -10,10 +10,10 @@ const sha = 'a'.repeat(64);
 
 test('source has the fields AltStore and SideStore read, and no marketplaceID', () => {
   const source = buildSource({ version: '0.1.0', date: '2026-12-20', size: 1234, sha256: sha });
-  assert.equal(source.name, 'Joyride');
+  assert.equal(source.name, 'OGDive');
   assert.equal(source.identifier, 'inc.fun.joyride.ios');
   assert.equal(source.sourceURL, SOURCE_URL);
-  assert.equal(source.sourceURL, 'https://github.com/rlaope/joyride/releases/latest/download/source.json');
+  assert.equal(source.sourceURL, 'https://github.com/rlaope/ogdive/releases/latest/download/source.json');
   assert.equal(source.apps.length, 1);
   const [app] = source.apps;
   assert.equal(app.bundleIdentifier, BUNDLE_ID);
@@ -23,7 +23,7 @@ test('source has the fields AltStore and SideStore read, and no marketplaceID', 
     buildVersion: '0.1.0',
     date: '2026-12-20',
     localizedDescription: app.versions[0].localizedDescription,
-    downloadURL: 'https://github.com/rlaope/joyride/releases/download/ios-agent-v0.1.0/JoyrideAgent.ipa',
+    downloadURL: 'https://github.com/rlaope/ogdive/releases/download/ios-agent-v0.1.0/OGDiveAgent.ipa',
     size: 1234,
     sha256: sha,
   });
@@ -53,7 +53,7 @@ test('bad inputs are rejected', () => {
 test('CLI measures size and sha256 of the IPA it is given', () => {
   const dir = mkdtempSync(join(tmpdir(), 'make-source-'));
   try {
-    const ipa = join(dir, 'JoyrideAgent.ipa');
+    const ipa = join(dir, 'OGDiveAgent.ipa');
     const plist = join(dir, 'Info.json');
     const out = join(dir, 'source.json');
     const bytes = Buffer.from('PK\u0003\u0004 not really a zip');

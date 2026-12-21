@@ -1,18 +1,18 @@
-# Install the Joyride agent on an iPhone (QR, no App Store)
+# Install the OGDive agent on an iPhone (QR, no App Store)
 
-Joyride for iPhone has two halves:
+OGDive for iPhone has two halves:
 
-- **Joyride Agent** on the phone. It is [WebDriverAgent](https://github.com/appium/WebDriverAgent), Apple's XCTest UI automation packaged as a small HTTP server. It shows the screen and carries out taps, swipes and typing.
-- **The host** on the Mac (`ios/host`, the `joyride-ios` command). It runs the Skydive session and drives the agent.
+- **OGDive Agent** on the phone. It is [WebDriverAgent](https://github.com/appium/WebDriverAgent), Apple's XCTest UI automation packaged as a small HTTP server. It shows the screen and carries out taps, swipes and typing.
+- **The host** on the Mac (`ios/host`, the `ogdive-ios` command). It runs the Skydive session and drives the agent.
 
 The phone is the hands and eyes. The Mac still runs the Skydive host, so a Mac is required. This guide covers installing the agent without Xcode and starting it from the Mac.
 
 ## What gets installed
 
-GitHub Actions (`.github/workflows/ios-agent.yml`) builds WebDriverAgent from source, at a pinned tag, without signing it. The workflow names the app "Joyride Agent" and attaches three files to the GitHub Release `ios-agent-vX.Y.Z`:
+GitHub Actions (`.github/workflows/ios-agent.yml`) builds WebDriverAgent from source, at a pinned tag, without signing it. The workflow names the app "OGDive Agent" and attaches three files to the GitHub Release `ios-agent-vX.Y.Z`:
 
-- `JoyrideAgent.ipa`: the unsigned agent
-- `JoyrideAgent.ipa.sha256`
+- `OGDiveAgent.ipa`: the unsigned agent
+- `OGDiveAgent.ipa.sha256`
 - `source.json`: an AltStore/SideStore source that lists the IPA with its size and sha256
 
 [SideStore](https://sidestore.io) (or AltStore) signs the IPA on the phone with your own Apple ID.
@@ -21,14 +21,14 @@ GitHub Actions (`.github/workflows/ios-agent.yml`) builds WebDriverAgent from so
 
 Follow https://sidestore.io once. SideStore uses a computer only for its first install. After that it re-signs apps on the phone.
 
-## 2. Add the Joyride source and install the agent
+## 2. Add the OGDive source and install the agent
 
-Open the install page, `docs/ios/index.html` (on GitHub Pages: https://rlaope.github.io/joyride/ios/). Scan its QR code with the iPhone camera, or tap its link on the iPhone:
+Open the install page, `docs/ios/index.html` (on GitHub Pages: https://rlaope.github.io/ogdive/ios/). Scan its QR code with the iPhone camera, or tap its link on the iPhone:
 
-- SideStore: `sidestore://source?url=https://github.com/rlaope/joyride/releases/latest/download/source.json`
-- AltStore: `altstore://source?url=https://github.com/rlaope/joyride/releases/latest/download/source.json`
+- SideStore: `sidestore://source?url=https://github.com/rlaope/ogdive/releases/latest/download/source.json`
+- AltStore: `altstore://source?url=https://github.com/rlaope/ogdive/releases/latest/download/source.json`
 
-In SideStore, open **Sources → Joyride** and install **Joyride Agent**. To install it once without adding the source, use `sidestore://install?url=https://github.com/rlaope/joyride/releases/latest/download/JoyrideAgent.ipa`, or download `JoyrideAgent.ipa` and open it in SideStore.
+In SideStore, open **Sources → OGDive** and install **OGDive Agent**. To install it once without adding the source, use `sidestore://install?url=https://github.com/rlaope/ogdive/releases/latest/download/OGDiveAgent.ipa`, or download `OGDiveAgent.ipa` and open it in SideStore.
 
 With a free Apple ID, SideStore changes the bundle id to `com.facebook.WebDriverAgentRunner.xctrunner.<TEAMID>`. `run-installed.sh` handles this: it finds the agent by name.
 
@@ -74,7 +74,7 @@ An app signed with a free Apple ID expires after 7 days. Open SideStore and tap 
 ## Limits
 
 - The Mac is required. The agent only exposes the screen and input, and the Skydive host runs on the Mac.
-- Joyride has not tested the phone-side install and the `runwda` start on a physical iPhone in this repo's CI. CI has no device and builds the IPA only.
+- OGDive has not tested the phone-side install and the `runwda` start on a physical iPhone in this repo's CI. CI has no device and builds the IPA only.
 - Only USB has been described here. go-ios can also reach a device over Wi-Fi once it is paired, but this guide does not cover that.
 
 ## Make a release (maintainers)

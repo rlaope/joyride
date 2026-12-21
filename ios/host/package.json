@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Mac host that drives an iPhone through WebDriverAgent for an OpenAI Skydive session",
   "engines": {"node": ">=24"},
-  "bin": {"joyride-ios": "src/cli.mjs"},
+  "bin": {"ogdive-ios": "src/cli.mjs", "joyride-ios": "src/cli.mjs"},
   "scripts": {
     "test": "node --test test/*.test.mjs",
     "test:live": "JOYRIDE_IOS_LIVE=1 node --test --test-concurrency=1 test/*.test.mjs"

@@ -1,6 +1,6 @@
-# Joyride for iPhone (experimental, Mac-hosted)
+# OGDive for iPhone (experimental, Mac-hosted)
 
-Joyride for iPhone runs a Skydive session on an iPhone or the iOS Simulator. It is driven from a Mac.
+OGDive for iPhone runs a Skydive session on an iPhone or the iOS Simulator. It is driven from a Mac.
 
 iOS has no API that lets one app see and drive another app, so this cannot be an app on the phone. The Mac does the work instead:
 
@@ -23,7 +23,7 @@ cd ios/host && npm i
 
 ## Sign in
 
-If you use Codex CLI, `joyride-ios` reads its access token from `~/.codex/auth.json`. It only reads that file. It never refreshes the token or writes to the file.
+If you use Codex CLI, `ogdive-ios` reads its access token from `~/.codex/auth.json`. It only reads that file. It never refreshes the token or writes to the file.
 
 When the Codex token is missing or about to expire, sign in with your browser:
 
@@ -56,8 +56,8 @@ The command prints `[Skydive] ...` status lines and ends with either `Skydive fi
 ## Usage
 
 ```
-joyride-ios [--sim UDID | --udid UDID] [--wda http://127.0.0.1:8100] [--mjpeg URL] --task "..."
-joyride-ios login
+ogdive-ios [--sim UDID | --udid UDID] [--wda http://127.0.0.1:8100] [--mjpeg URL] --task "..."
+ogdive-ios login
 ```
 
 - Before starting, the command checks WDA's `/status` and tells you how to start WDA if it is not running.
@@ -73,7 +73,7 @@ joyride-ios login
 - **Back** is a swipe from the left edge, because iOS has no system Back. Spotlight goes to the home screen; Home and End are caret keys and are reported as not done.
 - **No clipboard or caret keys.** Copy, paste, select all, undo, Tab, Delete, End and the arrow keys are reported back to Skydive as not done. Return, Backspace and single letter or digit keys work.
 - **Keyframes come once a second.** ffmpeg cannot insert a keyframe on demand.
-- **One WDA session at a time.** Starting `joyride-ios` ends any other WDA client session on that device.
+- **One WDA session at a time.** Starting `ogdive-ios` ends any other WDA client session on that device.
 
 ## Develop
 
