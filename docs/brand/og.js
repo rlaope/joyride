@@ -1,6 +1,7 @@
-// OGDive pages: interactions after OpenGateway Sticker Dept. (https://og-sticker2-cwut.2rami.dev/, stickers by 건호).
-// Arrow cursor with the OG-chan face peeking out of the pointer, drag-and-throw die-cut stickers,
-// peel-a-corner, warped big letters that dodge the pointer, looping tape marquees. No dependencies.
+// OGDive pages: the phone on screen is driven by the agent (finger taps, typed task), OG-chan stickers
+// (by 건호, OpenGateway Sticker Dept., https://og-sticker2-cwut.2rami.dev/) can be dragged and thrown,
+// QR corners peel, sections rise in on scroll, and a small OG-chan face peeks out of the mouse pointer.
+// No dependencies.
 (() => {
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const fine = matchMedia("(hover: hover) and (pointer: fine)").matches;
@@ -10,49 +11,54 @@
   const FACES = ["hi", "yay", "heart", "ok", "thanks", "key", "laptop", "master", "panic", "cry", "sleepy", "sleep"]
     .map((n) => `${base}stickers/og-${n}-die.png`);
   const rnd = (a, b) => a + Math.random() * (b - a);
+  root.classList.add("js");
 
-  document.body.insertAdjacentHTML("afterbegin", `<div class="og-aurora" aria-hidden="true"><i></i><i></i><i></i></div>`);
-
-  // warped letters: the middle of the line lifts and the ends tilt
-  $$("[data-warp]").forEach((line) => {
-    const t = line.textContent.trim(), n = [...t].filter((c) => c !== " ").length;
-    line.textContent = ""; line.setAttribute("aria-label", t);
-    let i = 0;
-    for (const c of t) {
-      const s = document.createElement("span");
-      s.setAttribute("aria-hidden", "true");
-      if (c === " ") { s.className = "sp"; line.append(s); continue; }
-      s.className = "ch"; s.textContent = c; s.style.setProperty("--i", i++); s.style.setProperty("--n", n);
-      line.append(s);
-    }
-  });
-
-  // marquees: duplicate the track so translateX(-50%) loops seamlessly
-  $$(".og-tape__track").forEach((tr) => { tr.innerHTML += tr.innerHTML; });
-
-  // pointer position shared by the letter dodge and the cursor
-  let px = -1e4, py = -1e4;
-  addEventListener("pointermove", (e) => { px = e.clientX; py = e.clientY; }, { passive: true });
-
-  // big letters near the pointer get pushed and tilt, then settle back
-  const letters = $$("[data-dodge] .ch");
-  if (letters.length && !reduce && fine) {
-    const st = letters.map(() => ({ x: 0, y: 0, r: 0 }));
-    const tick = () => {
-      const R = innerWidth * 0.14;
-      letters.forEach((l, i) => {
-        const b = l.getBoundingClientRect(), s = st[i];
-        const dx = b.left + b.width / 2 - s.x - px, dy = b.top + b.height / 2 - s.y - py, d = Math.hypot(dx, dy);
-        const k = d < R ? (1 - d / R) ** 2 : 0, f = innerWidth * 0.018;
-        s.x += ((dx / (d || 1)) * k * f - s.x) * 0.3; s.y += ((dy / (d || 1)) * k * f - s.y) * 0.3; s.r += ((dx > 0 ? 1 : -1) * k * 9 - s.r) * 0.3;
-        l.style.translate = `${s.x}px ${s.y}px`; l.style.rotate = `${s.r}deg`;
-      });
-      requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
+  // scroll reveal
+  const items = $$(".og-reveal");
+  if (reduce || !("IntersectionObserver" in window)) items.forEach((el) => el.classList.add("is-in"));
+  else {
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("is-in"); io.unobserve(e.target); } }), { rootMargin: "0px 0px -8% 0px" });
+    items.forEach((el) => io.observe(el));
   }
 
-  // cursor: arrow + OG-chan's face slides out of a slot at the pointer
+  // the agent types the task into the phone's field, one phrase after another
+  $$("[data-type]").forEach((field) => {
+    const lines = field.dataset.type.split("|");
+    if (reduce) { field.textContent = lines[0]; return; }
+    let li = 0, ci = 0, back = false;
+    const tick = () => {
+      const t = lines[li];
+      if (!back) { ci++; field.textContent = t.slice(0, ci); if (ci >= t.length) { back = true; return setTimeout(tick, 1600); } return setTimeout(tick, rnd(45, 110)); }
+      ci--; field.textContent = t.slice(0, ci);
+      if (ci <= 0) { back = false; li = (li + 1) % lines.length; return setTimeout(tick, 400); }
+      setTimeout(tick, 22);
+    };
+    tick();
+  });
+
+  // the agent's finger moves to an app and taps it
+  $$(".og-screen").forEach((screen) => {
+    const finger = screen.querySelector(".og-finger"), apps = $$(".og-app", screen);
+    if (!finger || !apps.length) return;
+    const go = (app) => {
+      const s = screen.getBoundingClientRect(), a = app.getBoundingClientRect();
+      finger.style.translate = `${a.left - s.left + a.width / 2}px ${a.top - s.top + a.height / 2}px`;
+    };
+    if (reduce) { go(apps[1]); return; }
+    let last = -1;
+    const loop = () => {
+      let i; do { i = Math.floor(Math.random() * apps.length); } while (i === last && apps.length > 1);
+      last = i; go(apps[i]);
+      setTimeout(() => {
+        finger.classList.remove("is-tap"); void finger.offsetWidth; finger.classList.add("is-tap");
+        apps[i].classList.add("is-hit"); setTimeout(() => apps[i].classList.remove("is-hit"), 260);
+      }, 760);
+      setTimeout(loop, 1900);
+    };
+    setTimeout(loop, 600);
+  });
+
+  // cursor: arrow + OG-chan's face slides out of a small slot at the pointer
   const peek = document.createElement("div");
   peek.className = "og-peek"; peek.setAttribute("aria-hidden", "true");
   peek.innerHTML = `<img alt="" src="${FACES[0]}">`;
@@ -60,7 +66,8 @@
   const face = peek.firstChild;
   let faceIdx = 0, idle = 0;
   const nextFace = () => { faceIdx = (faceIdx + 1) % FACES.length; face.src = FACES[faceIdx]; };
-  const placePeek = (x, y) => { peek.style.translate = `${x + 14}px ${y - 108}px`; };
+  // mouse slot is 64x52 sitting just above-right of the arrow; touch keeps the 128x104 face
+  const placePeek = (x, y) => { peek.style.translate = fine ? `${x + 10}px ${y - 56}px` : `${x + 14}px ${y - 108}px`; };
   const popOut = (ms) => { peek.classList.add("is-out"); clearTimeout(idle); idle = setTimeout(() => peek.classList.remove("is-out", "is-big"), ms); };
   const live = (t) => !!t?.closest?.("a, button, .og-sticker, .og-peel__grab");
   if (fine) {
@@ -72,7 +79,7 @@
     let over = false;
     addEventListener("pointermove", (e) => {
       if (e.pointerType !== "mouse") return;
-      cur.style.translate = `${e.clientX - 6}px ${e.clientY - 4}px`;
+      cur.style.translate = `${e.clientX - 5}px ${e.clientY - 3}px`;
       cur.classList.add("is-on");
       placePeek(e.clientX, e.clientY);
       const o = live(e.target);
@@ -86,9 +93,10 @@
     addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse") return; placePeek(e.clientX, e.clientY); nextFace(); popOut(1100); }, { passive: true });
   }
 
-  // drag & throw: every .og-board gets its stickers; flick to throw, they bounce off the board's edges
+  // drag & throw: every .og-board gets its stickers (data-stickers-m on narrow screens); they bounce off the edges
   $$(".og-board").forEach((board) => {
-    const list = (board.dataset.stickers || "").split(",").filter(Boolean);
+    const narrow = innerWidth < 744;
+    const list = ((narrow && board.dataset.stickersM) || board.dataset.stickers || "").split(",").filter(Boolean);
     const bodies = list.map((spec, i) => {
       const [name, x, y, w, r] = spec.split(":");
       const img = new Image();
