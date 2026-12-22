@@ -24,12 +24,15 @@ internal class SkydivePointer(context: Context) : FrameLayout(context) {
     private var greeting: SkydiveAnnouncement? = null
     private var greetingPending = false
     private var connecting = false
-    // The rounded tip of the rendered cursor is at (4, 4) inside its 44 dp box.
+    // Shared with the Mac host. Tip (24, 54) on a 144 × 180 sprite.
     private val cursor = ImageView(context).apply {
-        setImageResource(R.drawable.cursor)
-        setLayerType(LAYER_TYPE_SOFTWARE, Paint().apply {
-            setShadowLayer(2.5f*d, 0f, 1f*d, 0xbd10142c.toInt())
-        })
+        scaleType = ImageView.ScaleType.FIT_XY
+        setImageResource(R.drawable.peek)
+    }
+    private val rest = Runnable { cursor.setImageResource(R.drawable.peek) }
+    private fun resetFace() {
+        cursor.removeCallbacks(rest)
+        rest.run()
     }
     // Animate only rotation, around the tip. Gliding and pressing own translation and scale.
     private val idle = CursorIdle()
@@ -55,9 +58,11 @@ internal class SkydivePointer(context: Context) : FrameLayout(context) {
         // Touch coordinates and the parked cursor are measured from the left edge.
         layoutDirection = LAYOUT_DIRECTION_LTR
         addView(pulse, (62*d).toInt(), (62*d).toInt())
-        addView(cursor, (44*d).toInt(), (44*d).toInt())
-        cursor.pivotX = 4 * d
-        cursor.pivotY = 4 * d
+        val spriteWidth = (48*d).roundToInt()
+        val spriteHeight = (60*d).roundToInt()
+        addView(cursor, spriteWidth, spriteHeight)
+        cursor.pivotX = spriteWidth * 24f / 144
+        cursor.pivotY = spriteHeight * 54f / 180
         targetChanged(false)
     }
 
@@ -114,6 +119,7 @@ internal class SkydivePointer(context: Context) : FrameLayout(context) {
     }
 
     private fun stopIdle() {
+        resetFace()
         rocking.cancel()
         cursor.rotation = 0f
         idle.reset()
@@ -129,6 +135,7 @@ internal class SkydivePointer(context: Context) : FrameLayout(context) {
         if (oldw > 0 && oldh > 0) {
             cursor.animate().cancel()
             cursor.alpha = 0f
+            resetFace()
             destination = null
             if (connecting) greetingPending = true else dismissGreeting()
         }
@@ -185,8 +192,13 @@ internal class SkydivePointer(context: Context) : FrameLayout(context) {
         }
         val left = x - cursor.pivotX
         val top = y - cursor.pivotY
-        val sx = if (x + 41*d > width) -1f else 1f
-        val sy = if (y + 41*d > height) -1f else 1f
+        val sx = if (x + cursor.measuredWidth - cursor.pivotX > width) -1f else 1f
+        val sy = if (y + cursor.measuredHeight - cursor.pivotY > height) -1f else 1f
+        if (press || (moved && cursor.alpha != 0f && travelMs > 0)) {
+            cursor.removeCallbacks(rest)
+            cursor.setImageResource(if (press) R.drawable.peek_click else R.drawable.peek_moving)
+            cursor.postDelayed(rest, if (press) PRESS_MS else travelMs)
+        }
         // A move and its click often arrive before the same display frame. Scale independently
         // so the click never cancels the trip to the point or delays the injected gesture.
         if (moved || cursor.alpha == 0f) {

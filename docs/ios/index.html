@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Install OGDive Agent on iPhone</title>
-  <meta name="description" content="Install the OGDive iPhone agent with SideStore or AltStore. No App Store, no Xcode.">
+  <title>OGDive for iPhone — Mac host and agent setup</title>
+  <meta name="description" content="Run OGDive on an iPhone or iOS Simulator from your Mac. Use local English dictation and watch the OG-chan pointer in the Mac preview.">
   <link rel="icon" href="../icon.svg">
   <link rel="stylesheet" href="../brand/og.css">
 </head>
@@ -12,38 +12,130 @@
   <main>
     <section class="og-hero">
       <header class="og-bar">
-        <a class="og-logo" href="../"><img src="../brand/stickers/og-mark.png" alt="">OGDive<small>iPhone agent</small></a>
-        <nav class="og-nav" aria-label="Main"><a href="../">Home</a><a href="./" aria-current="page">iPhone</a><a href="https://github.com/rlaope/ogdive">Repo</a></nav>
+        <a class="og-logo" href="../"><img src="../brand/stickers/og-mark.png" alt="">OGDive<small>iPhone</small></a>
+        <nav class="og-nav" aria-label="Main">
+          <a href="../ios/" aria-current="page">iPhone</a>
+          <a href="../mac/">Mac</a>
+          <a href="../android/">Android</a>
+          <a class="og-repo" href="https://github.com/rlaope/ogdive">GitHub</a>
+        </nav>
       </header>
       <div class="og-board" aria-hidden="true"
-        data-stickers="og-heart-die:47:13:130:-9,og-ok-die:86:12:130:8,og-key-die:85:64:140:-6,name-a1-og-ovals:56:85:160:-4"
-        data-stickers-m="og-heart-die:70:56:130:-9,og-ok-die:2:70:120:8,name-a1-og-ovals:56:90:150:-4"></div>
+        data-stickers="og-yay-die:46:12:116:-10,og-key-die:89:18:104:9,og-heart-die:88:67:116:-6,name-d1-holo-sans:47:79:135:-9"
+        data-stickers-m="og-heart-die:80:40:106:8,og-key-die:2:75:106:-10"></div>
       <div class="og-hero__copy">
-        <p class="og-label">Scan · install · dive</p>
-        <h1 class="og-word og-word--sm" aria-label="OGDive Agent">OG<span>Dive</span><i aria-hidden="true"></i></h1>
-        <p class="og-prompt"><b>ios ›</b>OGDive Agent, the on-phone half</p>
-        <p class="og-hero__lede">OGDive Agent for iPhone: the on-phone half of OGDive. Your Mac runs the Skydive host and drives it. You need <a href="https://sidestore.io">SideStore</a> (or AltStore) on the iPhone first. It signs the agent with your own Apple ID, so no App Store and no Xcode build are needed.</p>
-        <div class="og-actions"><a class="og-btn" href="sidestore://source?url=https://github.com/rlaope/ogdive/releases/latest/download/source.json">Add to SideStore</a><a class="og-btn og-btn--ghost" href="https://github.com/rlaope/ogdive/releases/latest/download/OGDiveAgent.ipa">Download IPA</a></div>
-        <p class="og-hero__note">psst — the stickers come off, and the QR corners peel.</p>
+        <p class="og-label">iOS · Experimental</p>
+        <h1 class="og-head og-title">Control your <span>iPhone</span> from a Mac.</h1>
+        <p class="og-prompt"><b>you ›</b>“Open Settings and turn on Dark Mode.”</p>
+        <p class="og-hero__lede">Start in the iOS Simulator or plug in an iPhone. Speak a task on your Mac and watch OG-chan follow the taps in the Mac preview. The iPhone shows its regular screen.</p>
+        <div class="og-actions">
+          <a class="og-btn" href="#setup">Set up the host</a>
+          <a class="og-btn og-btn--ghost" href="#install">Install on iPhone</a>
+        </div>
+        <p class="og-hero__note">Requires Skydive access. <a href="../mac/">Control the Mac itself →</a></p>
       </div>
-      <div class="og-stage" aria-hidden="true">
-        <div class="og-phone">
-          <div class="og-screen">
-            <p class="og-status">waiting for a scan</p>
-            <span class="og-screen__qr"><img src="qr-source.svg" alt=""></span>
-            <p class="og-screen__cap">Add the OGDive source</p>
-            <div class="og-field" data-type="SideStore → Sources → OGDive|Install OGDive Agent|Developer Mode → On"></div>
-            <p class="og-bubble og-bubble--agent">Then plug in the Mac and I'm ready.</p>
+      <figure class="og-demo">
+        <video width="1080" height="1920" controls autoplay muted playsinline loop preload="metadata"
+          aria-label="OGDive opens Settings and turns on Dark Mode. English narration with burned-in subtitles."
+          poster="../brand/ogdive-peek.jpg" src="../brand/ogdive-peek.mp4">
+          <a href="../brand/ogdive-peek.mp4">Watch the iPhone demo</a>
+        </video>
+        <figcaption>iPhone Simulator · edited for time
+          <button class="og-sound" type="button" hidden>Watch with sound</button>
+        </figcaption>
+      </figure>
+    </section>
+
+    <section class="og-section og-section--lit" id="setup">
+      <div class="og-split">
+        <div class="og-section__head og-reveal">
+          <p class="og-label">01 · Mac setup</p>
+          <h2 class="og-head">Start on your Mac.</h2>
+          <p>Install Xcode, Node.js 24 or later and FFmpeg with AVFoundation and H.264 support. Run these commands in Terminal. You’ll share the task and iPhone screen with OpenAI. Press <kbd>Ctrl</kbd> + <kbd>C</kbd> in Terminal to stop.</p>
+          <img src="../brand/stickers/og-laptop-die.png" alt="">
+        </div>
+        <div class="og-rows">
+          <div class="og-row og-reveal" style="--k:0">
+            <span class="og-row__no">01</span>
+            <div>
+              <h3>Install the host</h3>
+              <p>Stay in the repository root. The Mac host connects ChatGPT to WebDriverAgent, which sends taps and gestures to iOS.</p>
+              <pre><code>git clone https://github.com/rlaope/ogdive.git
+cd ogdive
+npm ci --prefix ios/host</code></pre>
+            </div>
           </div>
-          <img class="og-glass" src="../brand/stickers/og-hi-die.png" alt="" style="width:96px;left:-40px;top:70px;rotate:-14deg">
-          <img class="og-glass" src="../brand/stickers/mark-07-omamori.png" alt="" style="width:80px;right:-40px;bottom:96px;rotate:12deg">
+          <div class="og-row og-reveal" style="--k:1">
+            <span class="og-row__no">02</span>
+            <div>
+              <h3>Sign in</h3>
+              <p>Use an account with Skydive access. If you already have a valid Codex sign-in, you can skip this step.</p>
+              <pre><code>node ios/host/src/cli.mjs login</code></pre>
+            </div>
+          </div>
+          <div class="og-row og-reveal" style="--k:2">
+            <span class="og-row__no">03</span>
+            <div>
+              <h3>Add voice input</h3>
+              <p>For spoken tasks, install whisper.cpp and download its English model. Allow microphone access when prompted. Skip this step for typed tasks.</p>
+              <pre><code>brew install whisper.cpp
+ios/host/setup-voice.sh</code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="og-section" id="simulator">
+      <div class="og-split">
+        <div class="og-section__head og-reveal">
+          <p class="og-label">02 · Simulator</p>
+          <h2 class="og-head">Try the demo.</h2>
+          <p>For a physical iPhone, skip to <a href="#install">the USB setup</a>.</p>
+          <img src="../brand/stickers/og-hi-die.png" alt="">
+        </div>
+        <div class="og-rows">
+          <div class="og-row og-reveal" style="--k:0">
+            <span class="og-row__no">01</span>
+            <div>
+              <h3>Choose a simulator</h3>
+              <p>Launch an iPhone in Xcode’s Simulator. Find its device identifier (UDID) in the output.</p>
+              <pre><code>xcrun simctl list devices booted</code></pre>
+            </div>
+          </div>
+          <div class="og-row og-reveal" style="--k:1">
+            <span class="og-row__no">02</span>
+            <div>
+              <h3>Start WebDriverAgent</h3>
+              <p>Replace <code>YOUR_UDID</code> with that identifier. Build once, then start the agent.</p>
+              <pre><code>UDID=YOUR_UDID
+ios/wda/build.sh --sim "$UDID"
+ios/wda/run.sh --sim "$UDID"</code></pre>
+            </div>
+          </div>
+          <div class="og-row og-reveal" style="--k:2">
+            <span class="og-row__no">03</span>
+            <div>
+              <h3>Speak one instruction</h3>
+              <p>Wait for the microphone prompt. Say “Open Settings and turn on Dark Mode,” then pause. Check the local transcript and confirm to start the session.</p>
+              <pre><code>node ios/host/src/cli.mjs --sim "$UDID" --voice</code></pre>
+            </div>
+          </div>
+          <div class="og-row og-reveal" style="--k:3">
+            <span class="og-row__no">04</span>
+            <div>
+              <h3>Or type a task</h3>
+              <p>Add <code>--preview</code> to follow OG-chan on the Mac when using a typed task.</p>
+              <pre><code>node ios/host/src/cli.mjs --sim "$UDID" --preview --task "Open Settings and turn on Dark Mode"</code></pre>
+            </div>
+          </div>
         </div>
       </div>
     </section>
 
     <section class="og-section og-section--lit" id="install">
       <div class="og-split">
-        <div class="og-section__head og-reveal"><p class="og-label">Install</p><h2 class="og-head">Scan it.</h2><p>Scan with the iPhone camera, or tap a link on the iPhone. Then open <b>OGDive</b> in the app's Sources and install <b>OGDive Agent</b>.</p><img src="../brand/stickers/og-key-die.png" alt=""></div>
+        <div class="og-section__head og-reveal"><p class="og-label">02 · USB iPhone</p><h2 class="og-head">Install the agent.</h2><p>Start with <a href="https://sidestore.io">SideStore</a> or AltStore on your phone. Scan a code or tap the source link, then choose <b>Sources → OGDive → OGDive Agent</b>. You can also <a href="https://github.com/rlaope/ogdive/blob/main/ios/README.md">build with Xcode</a>.</p><img src="../brand/stickers/og-key-die.png" alt=""></div>
         <div class="og-qrs">
 <article class="og-qrcard og-reveal" style="--k:0"><img class="og-qrcard__face" src="../brand/stickers/og-key-die.png" alt=""><span class="og-qrcard__no">01</span><h3>SideStore source</h3><div class="og-peel"><div class="og-peel__face"><a class="og-qr" href="sidestore://source?url=https://github.com/rlaope/ogdive/releases/latest/download/source.json"><img src="qr-source.svg" alt="QR code: add the OGDive source to SideStore"></a></div><i class="og-peel__flap"></i><span class="og-peel__grab" aria-hidden="true"></span></div><p><a href="sidestore://source?url=https://github.com/rlaope/ogdive/releases/latest/download/source.json">Add the source to SideStore</a></p><p class="og-card__link">sidestore://source?url=https://github.com/rlaope/ogdive/releases/latest/download/source.json</p></article>
 <article class="og-qrcard og-reveal" style="--k:1"><img class="og-qrcard__face" src="../brand/stickers/og-thanks-die.png" alt=""><span class="og-qrcard__no">02</span><h3>AltStore source</h3><div class="og-peel"><div class="og-peel__face"><a class="og-qr" href="altstore://source?url=https://github.com/rlaope/ogdive/releases/latest/download/source.json"><img src="qr-altstore.svg" alt="QR code: add the OGDive source to AltStore"></a></div><i class="og-peel__flap"></i><span class="og-peel__grab" aria-hidden="true"></span></div><p><a href="altstore://source?url=https://github.com/rlaope/ogdive/releases/latest/download/source.json">Add the source to AltStore</a></p><p class="og-card__link">altstore://source?url=https://github.com/rlaope/ogdive/releases/latest/download/source.json</p></article>
@@ -52,13 +144,40 @@
       </div>
     </section>
 
+
     <section class="og-section" id="after">
       <div class="og-split">
-        <div class="og-section__head og-reveal"><p class="og-label">After install</p><h2 class="og-head">Then let it drive.</h2><img src="../brand/stickers/og-master-die.png" alt=""></div>
+        <div class="og-section__head og-reveal">
+          <p class="og-label">03 · USB iPhone</p>
+          <h2 class="og-head">Connect by USB.</h2>
+          <p>See the <a href="https://github.com/rlaope/ogdive/blob/main/ios/INSTALL.md">installation guide</a> for signing, setup and troubleshooting.</p>
+          <img src="../brand/stickers/og-master-die.png" alt="">
+        </div>
         <div class="og-rows">
-          <div class="og-row og-reveal" style="--k:0"><span class="og-row__no">A</span><div><h3>Developer Mode</h3><p>Settings → Privacy &amp; Security → Developer Mode, then restart when asked. The agent is an XCTest runner, and iOS only starts those in Developer Mode.</p></div><img class="og-row__face" src="../brand/stickers/og-sleepy-die.png" alt=""></div>
-          <div class="og-row og-reveal" style="--k:1"><span class="og-row__no">B</span><div><h3>Connect to the Mac</h3><p>Plug the iPhone in by USB, unlock it and tap <b>Trust This Computer</b>. Then on the Mac run <code>ios/wda/run-installed.sh</code>. It starts the agent with go-ios, so no Xcode is needed.</p></div><img class="og-row__face" src="../brand/stickers/og-laptop-die.png" alt=""></div>
-          <div class="og-row og-reveal" style="--k:2"><span class="og-row__no">C</span><div><h3>Run ogdive-ios</h3><p><code>node ios/host/src/cli.mjs --udid &lt;UDID&gt; --task "..."</code></p><p>A free Apple ID signature lasts 7 days. Refresh in SideStore before then. Full guide: <a href="https://github.com/rlaope/ogdive/blob/main/ios/INSTALL.md">ios/INSTALL.md</a>.</p></div><img class="og-row__face" src="../brand/stickers/og-master-die.png" alt=""></div>
+          <div class="og-row og-reveal" style="--k:0">
+            <span class="og-row__no">01</span>
+            <div>
+              <h3>Enable Developer Mode</h3>
+              <p>On your iPhone, open Settings → Privacy &amp; Security → Developer Mode. Restart when prompted, unlock the phone and tap <b>Trust This Computer</b> after connecting it to the Mac.</p>
+            </div>
+          </div>
+          <div class="og-row og-reveal" style="--k:1">
+            <span class="og-row__no">02</span>
+            <div>
+              <h3>Start the installed agent</h3>
+              <p>Connect only the iPhone you want to use. Run the following commands and find its UDID in the device list.</p>
+              <pre><code>xcrun xctrace list devices
+ios/wda/run-installed.sh</code></pre>
+            </div>
+          </div>
+          <div class="og-row og-reveal" style="--k:2">
+            <span class="og-row__no">03</span>
+            <div>
+              <h3>Run a voice task</h3>
+              <p>Replace <code>YOUR_UDID</code> with the iPhone identifier. Speak one English instruction, review the text and confirm. You can also replace <code>--voice</code> with <code>--preview --task "Open Settings"</code>.</p>
+              <pre><code>node ios/host/src/cli.mjs --udid YOUR_UDID --voice</code></pre>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -66,7 +185,7 @@
   <footer class="og-footer">
     <div class="og-footer__word" lang="en">OG<span>Dive</span></div>
     <div class="og-footer__pile"><div class="og-board" aria-hidden="true" data-stickers="og-cry-die:6:10:110:-12,og-panic-die:30:22:100:8,og-sleep-die:56:6:120:-5,og-ok-die:82:18:110:10"></div></div>
-    <p>OGDive is a fork of <a href="https://github.com/fundotinc/joyride">fundotinc/joyride</a> (MIT). Mascot: 오게짱 (OG-chan). Not affiliated with OpenAI.</p>
+    <p>OGDive is a fork of <a href="https://github.com/fundotinc/joyride">fundotinc/joyride</a> (MIT). Mascot: 오게짱 (OG-chan). <a href="https://github.com/rlaope/ogdive">Source on GitHub</a>. Not affiliated with OpenAI.</p>
     <p class="og-credit">Stickers by 건호 (<a href="https://og-sticker2-cwut.2rami.dev/">OpenGateway Sticker Dept.</a>) · Sionic AI</p>
   </footer>
   <script src="../brand/og.js"></script>

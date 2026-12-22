@@ -1,19 +1,21 @@
 #!/usr/bin/env node
-// ogdive-ios (formerly joyride-ios): drive an iPhone (or simulator) running WebDriverAgent with one
-// typed Skydive session from this Mac.
+// One Skydive task on an iPhone, simulator or the local Mac.
 //   ogdive-ios [--sim UDID | --udid UDID] [--wda http://127.0.0.1:8100] --task "..."
 //   ogdive-ios login
 // Exit code: 0 finished, 2 Skydive access denied or an empty --sim/--udid, 1 anything else.
-import {execFile} from 'node:child_process';
-import {spawn} from 'node:child_process';
+import {execFile, spawn} from 'node:child_process';
 import {realpathSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {parseArgs} from 'node:util';
 import {AuthError, loadCredentials, login} from './auth.mjs';
 import {WdaDevice} from './device.mjs';
 import {runSession} from './peer.mjs';
+import {dictate} from './voice.mjs';
+import {openPreview} from './preview.mjs';
+import {MacDevice} from './mac.mjs';
 
-const USAGE = `usage: ogdive-ios [--sim UDID | --udid UDID] [--wda URL] [--mjpeg URL] --task "..."
+const USAGE = `usage: ogdive-ios [--sim UDID | --udid UDID] [--wda URL] [--mjpeg URL] [--preview] (--task "..." | --voice)
+       ogdive-ios --mac (--task "..." | --voice)
        ogdive-ios login`;
 
 function openUrl(url) {
@@ -103,12 +105,14 @@ export async function checkTarget({sim, udid, wda, fetch, exec = xcrun}) {
 export async function main(argv, {
   run = runSession, credentials = loadCredentials, signIn = login, fetch = globalThis.fetch, exec,
   out = line => console.log(line), err = line => console.error(line), signals = process,
+  preview = openPreview, listen = dictate, makeMac = options => new MacDevice(options),
   makeDevice = options => new WdaDevice(options), exit = code => process.exit(code), forceMs = 2000,
 } = {}) {
   let args;
   try {
     args = parseArgs({args:argv, allowPositionals:true, options:{
-      task:{type:'string'}, wda:{type:'string', default:'http://127.0.0.1:8100'}, mjpeg:{type:'string'},
+      voice:{type:'boolean'}, preview:{type:'boolean'}, mac:{type:'boolean'},
+      task:{type:'string'}, wda:{type:'string'}, mjpeg:{type:'string'},
       sim:{type:'string'}, udid:{type:'string'}, help:{type:'boolean', short:'h'},
     }});
   } catch (error) {
@@ -129,7 +133,8 @@ export async function main(argv, {
       return 1;
     }
   }
-  if (positionals.length || typeof values.task !== 'string' || !values.task.trim()
+  if (positionals.length || (values.voice ? values.task !== undefined : !values.task?.trim())
+    || (values.mac && [values.sim, values.udid, values.wda, values.mjpeg].some(v => v !== undefined))
     || (values.sim !== undefined && values.udid !== undefined)) {
     err(USAGE);
     return 1;
@@ -141,21 +146,24 @@ export async function main(argv, {
     return 2;
   }
 
-  const target = values.sim ? `--sim ${values.sim}` : values.udid ? `--udid ${values.udid} --team TEAMID` : '--sim UDID';
-  try {
-    const response = await fetch(new URL('/status', values.wda), {signal:AbortSignal.timeout(3000)});
-    const status = await response.json();
-    if (!response.ok || status?.value?.ready === false) throw Error();
-  } catch {
-    err(`WebDriverAgent is not answering at ${values.wda}.`);
-    err(`Start it with: ios/wda/run.sh ${target}   (build it first with ios/wda/build.sh)`);
-    return 1;
-  }
-  const wrong = await checkTarget({sim:values.sim, udid:values.udid, wda:values.wda, fetch, exec});
-  if (wrong) {
-    err(`${wrong}. Refusing to drive another device.`);
-    err(`Start WebDriverAgent for it with: ios/wda/run.sh ${target}   (stop the other runner first)`);
-    return 1;
+  if (!values.mac) {
+    values.wda ??= 'http://127.0.0.1:8100';
+    const target = values.sim ? `--sim ${values.sim}` : values.udid ? `--udid ${values.udid} --team TEAMID` : '--sim UDID';
+    try {
+      const response = await fetch(new URL('/status', values.wda), {signal:AbortSignal.timeout(3000)});
+      const status = await response.json();
+      if (!response.ok || status?.value?.ready === false) throw Error();
+    } catch {
+      err(`WebDriverAgent is not answering at ${values.wda}.`);
+      err(`Start it with: ios/wda/run.sh ${target}   (build it first with ios/wda/build.sh)`);
+      return 1;
+    }
+    const wrong = await checkTarget({sim:values.sim, udid:values.udid, wda:values.wda, fetch, exec});
+    if (wrong) {
+      err(`${wrong}. Refusing to drive another device.`);
+      err(`Start WebDriverAgent for it with: ios/wda/run.sh ${target}   (stop the other runner first)`);
+      return 1;
+    }
   }
 
   let creds;
@@ -168,11 +176,19 @@ export async function main(argv, {
   const source = async ({refresh}) => refresh ? credentials({refresh:true}) : creds;
 
   const abort = new AbortController();
-  const device = makeDevice({baseUrl:values.wda});
+  const onStop = reason => {
+    if (abort.signal.aborted) return;
+    err(reason);
+    abort.abort();
+  };
+  const device = values.mac ? makeMac({onStop}) : makeDevice({baseUrl:values.wda});
+  const video = values.mac ? {mac:true} : {mjpegUrl:values.mjpeg ?? mjpegFor(values.wda)};
+  let monitor;
   let interrupts = 0;
   // A second Ctrl-C forces the exit, but first gives WDA up to forceMs to
   // answer a pending POST /session and DELETE it, so no session is left behind.
   const forceStop = async () => {
+    if (values.mac) { device.abort(); exit(130); return; }
     err('Force stop: closing the WDA session first...');
     const closing = (async () => {
       await device.creating?.catch(() => {});
@@ -194,11 +210,29 @@ export async function main(argv, {
   signals.on('SIGINT', onInterrupt);
   signals.on('SIGTERM', onInterrupt);
   try {
-    err(`Task: ${values.task}`);
+    const status = line => { err(line); monitor?.status(line); };
+    if (values.mac || values.preview || values.voice) {
+      monitor = await preview({mac:!!values.mac, mjpegUrl:video.mjpegUrl, signal:abort.signal, onStop});
+      device.onPointer = (x, y, press) => monitor.pointer(x / device.size.width, y / device.size.height, press);
+    }
+    const task = values.voice ? await listen({
+      signal:abort.signal, onState:status, onPartial:text => monitor.transcript(text),
+    }) : values.task;
+    if (!task?.trim() || abort.signal.aborted) return 1;
+    if (values.voice || values.mac) {
+      if (!await monitor.confirm(task) || abort.signal.aborted) return 1;
+      // The user can spend any amount of time reviewing a transcript.
+      if (!values.mac) {
+        const wrong = await checkTarget({sim:values.sim, udid:values.udid, wda:values.wda, fetch, exec});
+        if (wrong) { err(wrong + '. Refusing to drive another device.'); return 1; }
+      }
+    }
+    if (abort.signal.aborted) return 1;
+    monitor?.transcript(task);
+    monitor?.start();
+    err(`Task: ${task}`);
     const outcome = await run({
-      task:values.task, device,
-      video:{mjpegUrl:values.mjpeg ?? mjpegFor(values.wda)},
-      credentials:source, abort:abort.signal, log:line => err(line),
+      task, device, video, credentials:source, abort:abort.signal, log:status,
     });
     if (outcome.ok) {
       out('Skydive finished.');
@@ -206,7 +240,11 @@ export async function main(argv, {
     }
     out(`Skydive ended: ${outcome.reason}${outcome.detail ? ` [${outcome.detail}]` : ''}`);
     return outcome.accessDenied ? 2 : 1;
+  } catch (error) {
+    if (!abort.signal.aborted) err(error.message);
+    return 1;
   } finally {
+    monitor?.close();
     signals.off('SIGINT', onInterrupt);
     signals.off('SIGTERM', onInterrupt);
   }

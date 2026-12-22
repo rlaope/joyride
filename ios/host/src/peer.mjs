@@ -1,4 +1,4 @@
-// Mac end of one typed Skydive session for an iPhone. The same steps as
+// Mac end of a Skydive task on iPhone or the local desktop. The same steps as
 // SkydivePeer.kt (WebRTC, signaling, start, answer, capture after `ready`) and
 // the embedded kernel host kernel/runtime/skydive/peer.mjs, with werift in
 // place of libwebrtc and WebDriverAgent in place of accessibility. The kernel
@@ -35,16 +35,16 @@ const WINDOW_POLL_MS = 1000; // how often the WDA window size is read to see a r
  * ffmpeg reaped, peer closed) with {ok, reason, accessDenied, timedOut, detail?}.
  * reason is null on a normal finish, otherwise a fixed local string; detail is
  * the kernel's category-only error message.
- *   device  WdaDevice (not yet opened)
- *   video   {mjpegUrl, ffmpeg, start} (start defaults to startVideo)
+ *   device  WdaDevice or MacDevice (not yet opened)
+ *   video   {mac, mjpegUrl, ffmpeg, start} (start defaults to startVideo)
  *   signal  {exchange} (defaults to POST /realtime/sd)
  *   abort   AbortSignal: Ctrl-C
  */
 export function runSession({task, device, video = {}, signal = {exchange}, credentials, log = console.error, abort}) {
   if (typeof task !== 'string' || !task.trim()) throw Error('A typed task is required');
-  let closed = false, live = false, keyed = false, stage = 'WDA';
+  let closed = false, live = false, keyed = false, stage = video.mac ? 'Mac display' : 'WDA';
   let pc, channel, track, capture, stream, session, picture, size, inputWindow = 1, sequence = 0, settle;
-  let shownWindow, generation = 0, poll;
+  let shownWindow, generation = 0, poll, firstFrame;
   let reads = Promise.resolve();
   const ended = new Promise(resolve => { settle = resolve; });
   // Aborted at teardown: cancels an in-flight /realtime/sd and tells a WDA
@@ -65,6 +65,7 @@ export function runSession({task, device, video = {}, signal = {exchange}, crede
     clearTimeout(handshake);
     clearTimeout(limit);
     clearTimeout(poll);
+    clearTimeout(firstFrame);
     abort?.removeEventListener('abort', stopped);
     stopping.abort();
     // Android discards the JS heap; here the kernel's own timers must stop.
@@ -163,8 +164,12 @@ export function runSession({task, device, video = {}, signal = {exchange}, crede
   function startCapture(want) {
     const gen = ++generation;
     keyed = false;
-    capture = (video.start ?? startVideo)({mjpegUrl:video.mjpegUrl ?? 'http://127.0.0.1:9100', ...want, fps:FPS,
-      ffmpeg:video.ffmpeg, onAccessUnit:unit => { if (gen === generation) frame(unit); },
+    clearTimeout(firstFrame);
+    firstFrame = setTimeout(() => end('No video from ffmpeg', {
+      detail:video.mac ? 'Check Screen Recording and AVFoundation' : 'Check the WDA MJPEG stream and ffmpeg on PATH',
+    }), 10000);
+    capture = (video.start ?? startVideo)({mac:video.mac, mjpegUrl:video.mjpegUrl ?? 'http://127.0.0.1:9100', ...want, fps:FPS,
+      ffmpeg:video.ffmpeg, onAccessUnit:unit => { if (gen === generation) { clearTimeout(firstFrame); frame(unit); } },
       onError:() => { if (gen === generation) end('Video encoding failed'); }});
   }
 

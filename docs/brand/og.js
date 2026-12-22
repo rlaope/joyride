@@ -1,15 +1,9 @@
-// OGDive pages: the phone on screen is driven by the agent (finger taps, typed task), OG-chan stickers
-// (by 건호, OpenGateway Sticker Dept., https://og-sticker2-cwut.2rami.dev/) can be dragged and thrown,
-// QR corners peel, sections rise in on scroll, and a small OG-chan face peeks out of the mouse pointer.
-// No dependencies.
 (() => {
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const fine = matchMedia("(hover: hover) and (pointer: fine)").matches;
   const root = document.documentElement;
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const base = document.currentScript.src.replace(/og\.js(\?.*)?$/, "");
-  const FACES = ["hi", "yay", "heart", "ok", "thanks", "key", "laptop", "master", "panic", "cry", "sleepy", "sleep"]
-    .map((n) => `${base}stickers/og-${n}-die.png`);
   const rnd = (a, b) => a + Math.random() * (b - a);
   root.classList.add("js");
 
@@ -21,76 +15,94 @@
     items.forEach((el) => io.observe(el));
   }
 
-  // the agent types the task into the phone's field, one phrase after another
-  $$("[data-type]").forEach((field) => {
-    const lines = field.dataset.type.split("|");
-    if (reduce) { field.textContent = lines[0]; return; }
-    let li = 0, ci = 0, back = false;
-    const tick = () => {
-      const t = lines[li];
-      if (!back) { ci++; field.textContent = t.slice(0, ci); if (ci >= t.length) { back = true; return setTimeout(tick, 1600); } return setTimeout(tick, rnd(45, 110)); }
-      ci--; field.textContent = t.slice(0, ci);
-      if (ci <= 0) { back = false; li = (li + 1) % lines.length; return setTimeout(tick, 400); }
-      setTimeout(tick, 22);
+  // Narration starts at the beginning when the viewer opts in.
+  $$(".og-demo").forEach((demo) => {
+    const video = demo.querySelector("video");
+    const button = demo.querySelector(".og-sound");
+    if (!video || !button) return;
+    if (reduce) { video.autoplay = false; video.pause(); }
+    const sync = () => {
+      const audible = !video.muted && video.volume > 0;
+      button.textContent = audible ? "Mute" : "Watch with sound";
+      button.classList.toggle("is-audible", audible);
+      video.loop = !audible;
     };
-    tick();
+    video.addEventListener("volumechange", sync);
+    video.addEventListener("ended", () => { video.muted = true; });
+    button.addEventListener("click", () => {
+      if (!video.muted && video.volume > 0) { video.muted = true; return; }
+      video.currentTime = 0;
+      if (!video.volume) video.volume = 1;
+      video.muted = false;
+      video.play().catch(() => { video.muted = true; });
+    });
+    sync();
+    button.hidden = false;
   });
 
-  // the agent's finger moves to an app and taps it
-  $$(".og-screen").forEach((screen) => {
-    const finger = screen.querySelector(".og-finger"), apps = $$(".og-app", screen);
-    if (!finger || !apps.length) return;
-    const go = (app) => {
-      const s = screen.getBoundingClientRect(), a = app.getBoundingClientRect();
-      finger.style.translate = `${a.left - s.left + a.width / 2}px ${a.top - s.top + a.height / 2}px`;
-    };
-    if (reduce) { go(apps[1]); return; }
-    let last = -1;
-    const loop = () => {
-      let i; do { i = Math.floor(Math.random() * apps.length); } while (i === last && apps.length > 1);
-      last = i; go(apps[i]);
-      setTimeout(() => {
-        finger.classList.remove("is-tap"); void finger.offsetWidth; finger.classList.add("is-tap");
-        apps[i].classList.add("is-hit"); setTimeout(() => apps[i].classList.remove("is-hit"), 260);
-      }, 760);
-      setTimeout(loop, 1900);
-    };
-    setTimeout(loop, 600);
+  if (navigator.clipboard?.writeText) $$("pre code").forEach((code) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "og-copy";
+    button.textContent = "Copy";
+    button.setAttribute("aria-live", "polite");
+    button.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(code.textContent);
+        button.textContent = "Copied";
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(code);
+        getSelection().removeAllRanges();
+        getSelection().addRange(range);
+        button.textContent = "Selected";
+      }
+      setTimeout(() => { button.textContent = "Copy"; }, 1500);
+    });
+    code.after(button);
   });
 
-  // cursor: arrow + OG-chan's face slides out of a small slot at the pointer
-  const peek = document.createElement("div");
-  peek.className = "og-peek"; peek.setAttribute("aria-hidden", "true");
-  peek.innerHTML = `<img alt="" src="${FACES[0]}">`;
-  document.body.append(peek);
-  const face = peek.firstChild;
-  let faceIdx = 0, idle = 0;
-  const nextFace = () => { faceIdx = (faceIdx + 1) % FACES.length; face.src = FACES[faceIdx]; };
-  // mouse slot is 64x52 sitting just above-right of the arrow; touch keeps the 128x104 face
-  const placePeek = (x, y) => { peek.style.translate = fine ? `${x + 10}px ${y - 56}px` : `${x + 14}px ${y - 108}px`; };
-  const popOut = (ms) => { peek.classList.add("is-out"); clearTimeout(idle); idle = setTimeout(() => peek.classList.remove("is-out", "is-big"), ms); };
-  const live = (t) => !!t?.closest?.("a, button, .og-sticker, .og-peel__grab");
-  if (fine) {
-    root.classList.add("has-cursor");
-    const cur = document.createElement("div");
-    cur.className = "og-cursor"; cur.setAttribute("aria-hidden", "true");
-    cur.innerHTML = `<svg viewBox="0 0 34 40"><path d="M3 2l26 16-11 2 7 13-5 3-7-13-8 8z"/></svg>`;
-    document.body.append(cur);
-    let over = false;
-    addEventListener("pointermove", (e) => {
-      if (e.pointerType !== "mouse") return;
-      cur.style.translate = `${e.clientX - 5}px ${e.clientY - 3}px`;
-      cur.classList.add("is-on");
-      placePeek(e.clientX, e.clientY);
-      const o = live(e.target);
-      if (o !== over) { over = o; cur.classList.toggle("is-live", o); peek.classList.toggle("is-big", o); }
-      popOut(o ? 4000 : 3000);
-    }, { passive: true });
-    addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse") { nextFace(); popOut(1400); } });
-    document.addEventListener("mouseleave", () => { cur.classList.remove("is-on"); peek.classList.remove("is-out"); });
-  } else {
-    // touch: the face pops up where you tap, then hides again
-    addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse") return; placePeek(e.clientX, e.clientY); nextFace(); popOut(1100); }, { passive: true });
+  // Retain the native cursor on video controls, while selecting text and
+  // until all three sprite states have loaded. The tip is at (24,54) / 144.
+  if (fine && !reduce) {
+    const cursor = document.createElement("div");
+    cursor.className = "og-cursor";
+    cursor.hidden = true;
+    cursor.setAttribute("aria-hidden", "true");
+    const sprites = [["rest", "peek"], ["move", "peek-moving"], ["click", "peek-click"]];
+    Promise.all(sprites.map(([state, name]) => {
+      const img = new Image();
+      img.src = `${base}${name}.png`;
+      img.alt = "";
+      img.className = state;
+      cursor.append(img);
+      return img.decode();
+    })).then(() => {
+      document.body.append(cursor);
+      let idle, click;
+      const hide = () => {
+        root.classList.remove("has-cursor");
+        cursor.hidden = true;
+      };
+      addEventListener("pointermove", (e) => {
+        if (e.pointerType !== "mouse" || e.target.closest?.("video, pre, code")) return hide();
+        root.classList.add("has-cursor");
+        cursor.hidden = false;
+        cursor.style.translate = `${e.clientX - 52 * 24 / 144}px ${e.clientY - 52 * 54 / 144}px`;
+        if (Math.hypot(e.movementX, e.movementY) > 3) {
+          cursor.classList.add("is-moving");
+          clearTimeout(idle);
+          idle = setTimeout(() => cursor.classList.remove("is-moving"), 90);
+        }
+      }, { passive: true });
+      addEventListener("pointerdown", () => {
+        cursor.classList.add("is-down");
+        clearTimeout(click);
+        click = setTimeout(() => cursor.classList.remove("is-down"), 220);
+      }, { passive: true });
+      document.addEventListener("mouseleave", hide);
+      addEventListener("blur", hide);
+    }).catch(() => {}); // The native cursor remains available.
   }
 
   // drag & throw: every .og-board gets its stickers (data-stickers-m on narrow screens); they bounce off the edges

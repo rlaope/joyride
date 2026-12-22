@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OGDive for Mac — desktop setup</title>
+  <meta name="description" content="Run OGDive on one Mac display. Set up screen sharing, local English dictation and the OG-chan pointer.">
+  <link rel="icon" href="../icon.svg">
+  <link rel="stylesheet" href="../brand/og.css">
+</head>
+<body>
+  <main>
+    <section class="og-hero">
+      <header class="og-bar">
+        <a class="og-logo" href="../"><img src="../brand/stickers/og-mark.png" alt="">OGDive<small>Mac</small></a>
+        <nav class="og-nav" aria-label="Main">
+          <a href="../ios/">iPhone</a>
+          <a href="../mac/" aria-current="page">Mac</a>
+          <a href="../android/">Android</a>
+          <a class="og-repo" href="https://github.com/rlaope/ogdive">GitHub</a>
+        </nav>
+      </header>
+      <div class="og-board" aria-hidden="true"
+        data-stickers="og-yay-die:46:12:116:-10,og-key-die:89:18:104:9,og-heart-die:88:67:116:-6,name-d1-holo-sans:47:79:135:-9"
+        data-stickers-m="og-heart-die:80:40:106:8,og-key-die:2:75:106:-10"></div>
+      <div class="og-hero__copy">
+        <p class="og-label">macOS · Experimental</p>
+        <h1 class="og-head og-title">Let ChatGPT use your <span>Mac.</span></h1>
+        <p class="og-prompt"><b>you ›</b>“Use Calculator to add 17 and 25.”</p>
+        <p class="og-hero__lede">Speak a task or type it in Terminal. Check the request, then confirm to share your desktop with OpenAI. Follow the OG-chan pointer as ChatGPT moves and clicks.</p>
+        <div class="og-actions">
+          <a class="og-btn" href="#setup">Set up your Mac</a>
+          <a class="og-btn og-btn--ghost" href="../ios/">Control an iPhone</a>
+        </div>
+        <p class="og-hero__note">One display required. Press <kbd>Esc</kbd> to stop.</p>
+      </div>
+      <figure class="og-demo og-capture">
+        <img src="../brand/mac-calculator.png" width="620" height="940" alt="OG-chan clicks equals in macOS Calculator. The result of 17 plus 25 is 42.">
+        <figcaption>macOS Calculator · live session screenshot</figcaption>
+      </figure>
+    </section>
+
+    <section class="og-section og-section--lit" id="setup">
+      <div class="og-split">
+        <div class="og-section__head og-reveal">
+          <p class="og-label">01 · Install</p>
+          <h2 class="og-head">Get the Mac host.</h2>
+          <p>Install Xcode, Node.js 24 or later and FFmpeg with AVFoundation and H.264 support. Run these commands in Terminal.</p>
+          <img src="../brand/stickers/og-key-die.png" alt="">
+        </div>
+        <div class="og-rows">
+          <div class="og-row og-reveal" style="--k:0">
+            <span class="og-row__no">01</span>
+            <div>
+              <h3>Install the host</h3>
+              <p>The iPhone and Mac modes share one host in <code>ios/host</code>. Stay in the repository root for the remaining commands.</p>
+              <pre><code>git clone https://github.com/rlaope/ogdive.git
+cd ogdive
+npm ci --prefix ios/host</code></pre>
+            </div>
+          </div>
+          <div class="og-row og-reveal" style="--k:1">
+            <span class="og-row__no">02</span>
+            <div>
+              <h3>Sign in</h3>
+              <p>Use an account with Skydive access. If you already have a valid Codex sign-in, you can skip this step.</p>
+              <pre><code>node ios/host/src/cli.mjs login</code></pre>
+            </div>
+          </div>
+          <div class="og-row og-reveal" style="--k:2">
+            <span class="og-row__no">03</span>
+            <div>
+              <h3>Add voice input</h3>
+              <p>For spoken tasks, install whisper.cpp and download its English model. Allow microphone access when prompted. After setup, double-click <code>OGDive.command</code> in Finder and choose <b>This Mac</b>. Skip this step for typed tasks.</p>
+              <pre><code>brew install whisper.cpp
+ios/host/setup-voice.sh</code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="og-section" id="desktop">
+      <div class="og-split">
+        <div class="og-section__head og-reveal">
+          <p class="og-label">02 · Run</p>
+          <h2 class="og-head">Give it one task.</h2>
+          <p>Close private windows and disconnect extra displays. Keep an eye on the session. Press <kbd>Esc</kbd> or <kbd>Ctrl</kbd> + <kbd>C</kbd> in Terminal to stop.</p>
+          <img src="../brand/stickers/og-master-die.png" alt="">
+        </div>
+        <div class="og-rows">
+          <div class="og-row og-reveal" style="--k:0">
+            <span class="og-row__no">01</span>
+            <div>
+              <h3>Allow screen and input access</h3>
+              <p>In System Settings → Privacy &amp; Security, allow your terminal app to record the screen and use Accessibility. Reopen the app if macOS asks. These permissions let the agent see your desktop and send clicks and keystrokes.</p>
+            </div>
+          </div>
+          <div class="og-row og-reveal" style="--k:1">
+            <span class="og-row__no">02</span>
+            <div>
+              <h3>Speak in English</h3>
+              <p>Wait for the microphone prompt, say “Use Calculator to add 17 and 25,” then pause. Whisper transcribes the audio locally. Check the text before confirming the task. Only approve if you’re ready to share your screen.</p>
+              <pre><code>node ios/host/src/cli.mjs --mac --voice</code></pre>
+            </div>
+          </div>
+          <div class="og-row og-reveal" style="--k:2">
+            <span class="og-row__no">03</span>
+            <div>
+              <h3>Or type the task</h3>
+              <p>This also asks for confirmation. Once you approve, the agent can interact with apps on your screen until the session ends.</p>
+              <pre><code>node ios/host/src/cli.mjs --mac --task 'Use Calculator to add 17 and 25'</code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="og-footer">
+    <div class="og-footer__word" lang="en">OG<span>Dive</span></div>
+    <div class="og-footer__pile"><div class="og-board" aria-hidden="true" data-stickers="og-cry-die:6:10:110:-12,og-panic-die:30:22:100:8,og-sleep-die:56:6:120:-5,og-ok-die:82:18:110:10"></div></div>
+    <p>OGDive is a fork of <a href="https://github.com/fundotinc/joyride">fundotinc/joyride</a> (MIT). Mascot: 오게짱 (OG-chan). <a href="https://github.com/rlaope/ogdive">Source on GitHub</a>. Not affiliated with OpenAI.</p>
+    <p class="og-credit">Stickers by 건호 (<a href="https://og-sticker2-cwut.2rami.dev/">OpenGateway Sticker Dept.</a>) · Sionic AI</p>
+  </footer>
+  <script src="../brand/og.js"></script>
+</body>
+</html>

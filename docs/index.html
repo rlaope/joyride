@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>OGDive — your phone, driven by your agent</title>
-  <meta name="description" content="OGDive: drive an Android phone or iPhone with an AI agent. Fork of fundotinc/joyride.">
+  <title>OGDive — use ChatGPT on your phone or Mac</title>
+  <meta name="description" content="Watch OGDive use an iPhone from a Mac, then set up an experimental Skydive session on iPhone, Mac or Android.">
   <link rel="icon" href="icon.svg">
   <link rel="stylesheet" href="brand/og.css">
 </head>
@@ -13,57 +13,103 @@
     <section class="og-hero">
       <header class="og-bar">
         <a class="og-logo" href="./"><img src="brand/stickers/og-mark.png" alt="">OGDive<small>by Sionic AI</small></a>
-        <nav class="og-nav" aria-label="Main"><a href="ios/">iPhone</a><a href="https://github.com/rlaope/ogdive">Repo</a></nav>
+        <nav class="og-nav" aria-label="Main">
+          <a href="ios/">iPhone</a>
+          <a href="mac/">Mac</a>
+          <a href="android/">Android</a>
+          <a class="og-repo" href="https://github.com/rlaope/ogdive">GitHub</a>
+        </nav>
       </header>
       <div class="og-board" aria-hidden="true"
-        data-stickers="og-yay-die:47:12:150:-10,og-key-die:86:9:120:9,og-laptop-die:84:62:150:-6,og-mark:51:74:84:12,name-d1-holo-sans:62:86:160:-4"
-        data-stickers-m="og-yay-die:68:52:150:-10,og-key-die:2:66:120:9,og-laptop-die:70:82:140:-6,name-d1-holo-sans:4:90:150:-4"></div>
+        data-stickers="og-yay-die:46:12:116:-10,og-key-die:89:18:104:9,og-heart-die:88:67:116:-6,name-d1-holo-sans:47:79:135:-9"
+        data-stickers-m="og-heart-die:80:40:106:8,og-key-die:2:75:106:-10"></div>
       <div class="og-hero__copy">
-        <p class="og-label">An AI that uses your phone</p>
+        <p class="og-label">ChatGPT on your phone or Mac</p>
         <h1 class="og-word" aria-label="OGDive">OG<span>Dive</span><i aria-hidden="true"></i></h1>
-        <p class="og-prompt"><b>you ›</b>turn on dark mode and text Mina I'm late</p>
-        <p class="og-hero__lede">OGDive lets an AI agent drive your phone: it reads the screen, taps, types and swipes for you. Android runs it on the device; on iPhone the Mac drives a small on-phone agent.</p>
-        <div class="og-actions"><a class="og-btn" href="ios/">Install on iPhone</a><a class="og-btn og-btn--ghost" href="https://github.com/rlaope/ogdive">GitHub repo</a></div>
-        <p class="og-hero__note">psst — the stickers come off. drag one, throw it.</p>
-      </div>
-      <div class="og-stage" aria-hidden="true">
-        <div class="og-phone">
-          <div class="og-screen">
-            <p class="og-status">agent is driving</p>
-            <p class="og-bubble">Turn on dark mode and text Mina I'm late</p>
-            <p class="og-bubble og-bubble--agent">On it. Settings → Display… now Messages.</p>
-            <div class="og-field" data-type="Mina, running 10 min late!|Display → Dark|Messages → Mina"></div>
-            <div class="og-apps">
-              <i class="og-app" style="--c:#0085ff"></i><i class="og-app" style="--c:#33cfe5"></i><i class="og-app" style="--c:#1f2a40"></i><i class="og-app" style="--c:#c8ff4d"></i>
-              <i class="og-app" style="--c:#24314b"></i><i class="og-app" style="--c:#8fb8ff"></i><i class="og-app" style="--c:#0b2a5b"></i><i class="og-app" style="--c:#2a3550"></i>
-            </div>
-            <span class="og-finger"></span>
-          </div>
-          <img class="og-glass" src="brand/stickers/og-hi-die.png" alt="" style="width:96px;left:-38px;top:96px;rotate:-14deg">
-          <img class="og-glass" src="brand/stickers/mark-06-baggage-tag.png" alt="" style="width:92px;right:-46px;bottom:120px;rotate:12deg">
+        <p class="og-prompt"><b>you ›</b>“Open Settings and turn on Dark Mode.”</p>
+        <p class="og-hero__lede">Give ChatGPT a task and follow OG-chan as it clicks through the steps. Run OGDive on your Mac to control an iPhone or the Mac itself. Android runs the agent directly.</p>
+        <div class="og-actions">
+          <a class="og-btn" href="ios/">Try on iPhone</a>
+          <a class="og-btn og-btn--ghost" href="mac/">Try on Mac</a>
+          <a class="og-btn og-btn--ghost" href="android/">Android</a>
         </div>
+        <p class="og-hero__note">Requires Skydive access. <a href="#start">See all platforms ↓</a></p>
       </div>
+      <figure class="og-demo">
+        <video width="1080" height="1920" controls autoplay muted playsinline loop preload="metadata"
+          aria-label="OGDive opens Settings and turns on Dark Mode. English narration with burned-in subtitles."
+          poster="brand/ogdive-peek.jpg" src="brand/ogdive-peek.mp4">
+          <a href="brand/ogdive-peek.mp4">Watch the iPhone demo</a>
+        </video>
+        <figcaption>iPhone Simulator · edited for time
+          <button class="og-sound" type="button" hidden>Watch with sound</button>
+        </figcaption>
+      </figure>
     </section>
 
-    <section class="og-section og-section--lit" id="loop">
+    <section class="og-section og-section--lit" id="start">
       <div class="og-split">
-        <div class="og-section__head og-reveal"><p class="og-label">The loop</p><h2 class="og-head">It looks, then it acts. Again and again.</h2><p>No hidden API. The agent works the phone through the screen, one move at a time, until the task is done.</p><img src="brand/stickers/og-laptop-die.png" alt=""></div>
-        <div class="og-loop">
-          <article class="og-step og-reveal" style="--k:0"><img src="brand/stickers/og-hi-die.png" alt=""><h3 class="og-step__verb"><small>01</small>Read</h3><p>It reads what is on the screen right now.</p></article>
-          <article class="og-step og-reveal" style="--k:1"><img src="brand/stickers/og-ok-die.png" alt=""><h3 class="og-step__verb"><small>02</small>Tap</h3><p>It taps the button it needs.</p></article>
-          <article class="og-step og-reveal" style="--k:2"><img src="brand/stickers/og-key-die.png" alt=""><h3 class="og-step__verb"><small>03</small>Type</h3><p>It fills in fields and messages.</p></article>
-          <article class="og-step og-reveal" style="--k:3"><img src="brand/stickers/og-yay-die.png" alt=""><h3 class="og-step__verb"><small>04</small>Swipe</h3><p>It scrolls and swipes to get where it is going.</p></article>
+        <div class="og-section__head og-reveal">
+          <p class="og-label">Set up OGDive</p>
+          <h2 class="og-head">Pick a screen.</h2>
+          <p>Choose the device you want ChatGPT to control. You can stop a session at any time.</p>
+          <img src="brand/stickers/og-thanks-die.png" alt="">
         </div>
-      </div>
-    </section>
-
-    <section class="og-section" id="start">
-      <div class="og-split">
-        <div class="og-section__head og-reveal"><p class="og-label">Start</p><h2 class="og-head">Pick a phone.</h2><p>Same agent, two ways in.</p><img src="brand/stickers/og-thanks-die.png" alt=""></div>
         <div class="og-rows">
-          <a class="og-row og-reveal" style="--k:0" href="ios/"><span class="og-row__no">01</span><div><h3>iPhone</h3><p>Install OGDive Agent with SideStore or AltStore by QR. No App Store, no Xcode.</p><span class="og-row__go">Open the install page →</span></div><img class="og-row__face" src="brand/stickers/og-hi-die.png" alt=""></a>
-          <a class="og-row og-reveal" style="--k:1" href="https://github.com/rlaope/ogdive#readme"><span class="og-row__no">02</span><div><h3>Android</h3><p>Build and install the app from the repo, then sign in and give it a task.</p><span class="og-row__go">Read the README →</span></div><img class="og-row__face" src="brand/stickers/og-ok-die.png" alt=""></a>
-          <a class="og-row og-reveal" style="--k:2" href="https://github.com/rlaope/ogdive"><span class="og-row__no">03</span><div><h3>Source</h3><p>Open source, MIT. A fork of fundotinc/joyride.</p><span class="og-row__go">rlaope/ogdive →</span></div><img class="og-row__face" src="brand/stickers/og-heart-die.png" alt=""></a>
+          <a href="ios/" class="og-row og-reveal" style="--k:0">
+            <span class="og-row__no">01</span>
+            <div>
+              <h3>iPhone</h3>
+              <p>Start with the iOS Simulator or connect an iPhone over USB. OG-chan tracks taps in the preview on your Mac.</p>
+              <span class="og-row__go">Set up the iPhone host →</span>
+            </div>
+            <img class="og-row__face" src="./brand/stickers/og-hi-die.png" alt="">
+          </a>
+          <a href="mac/" class="og-row og-reveal" style="--k:1">
+            <span class="og-row__no">02</span>
+            <div>
+              <h3>Mac</h3>
+              <p>Try the experimental desktop mode with a single display. Speak one English instruction or type a task, then confirm before sharing your screen.</p>
+              <span class="og-row__go">Set up macOS →</span>
+            </div>
+            <img class="og-row__face" src="./brand/stickers/og-laptop-die.png" alt="">
+          </a>
+          <a href="android/" class="og-row og-reveal" style="--k:2">
+            <span class="og-row__no">03</span>
+            <div>
+              <h3>Android</h3>
+              <p>Use the Android app on an ARM64 phone running Android 13 or later. Enable OGDive Controls to let the agent tap, swipe and type.</p>
+              <span class="og-row__go">Read the Android guide →</span>
+            </div>
+            <img class="og-row__face" src="./brand/stickers/og-ok-die.png" alt="">
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="og-section" id="privacy">
+      <div class="og-split">
+        <div class="og-section__head og-reveal">
+          <p class="og-label">During a session</p>
+          <h2 class="og-head">What gets shared?</h2>
+          <p>OGDive uses OpenAI’s Skydive. Close sensitive windows and hide private notifications before starting.</p>
+          <img src="brand/stickers/og-key-die.png" alt="">
+        </div>
+        <div class="og-rows">
+          <div class="og-row og-reveal" style="--k:0">
+            <span class="og-row__no">01</span>
+            <div>
+              <h3>On your Mac</h3>
+              <p>Whisper transcribes one English instruction locally. Review the transcript first. OpenAI receives the confirmed task and a live view of the selected screen during the session.</p>
+            </div>
+          </div>
+          <div class="og-row og-reveal" style="--k:1">
+            <span class="og-row__no">02</span>
+            <div>
+              <h3>On Android</h3>
+              <p>The Android app shares the screen and microphone audio with OpenAI during the session. Return to OGDive and tap <b>Stop</b> to end sharing.</p>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -71,7 +117,7 @@
   <footer class="og-footer">
     <div class="og-footer__word" lang="en">OG<span>Dive</span></div>
     <div class="og-footer__pile"><div class="og-board" aria-hidden="true" data-stickers="og-thanks-die:6:10:110:-12,og-sleepy-die:30:22:100:8,og-master-die:56:6:110:-5,og-cry-die:82:18:110:10"></div></div>
-    <p>OGDive is a fork of <a href="https://github.com/fundotinc/joyride">fundotinc/joyride</a> (MIT). Mascot: 오게짱 (OG-chan). Not affiliated with OpenAI.</p>
+    <p>OGDive is a fork of <a href="https://github.com/fundotinc/joyride">fundotinc/joyride</a> (MIT). Mascot: 오게짱 (OG-chan). <a href="https://github.com/rlaope/ogdive">Source on GitHub</a>. Not affiliated with OpenAI.</p>
     <p class="og-credit">Stickers by 건호 (<a href="https://og-sticker2-cwut.2rami.dev/">OpenGateway Sticker Dept.</a>) · Sionic AI</p>
   </footer>
   <script src="brand/og.js"></script>

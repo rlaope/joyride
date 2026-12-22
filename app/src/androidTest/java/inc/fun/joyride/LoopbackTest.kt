@@ -66,9 +66,9 @@ class LoopbackTest {
             pictures.trySend(window to time)
             stamp.complete(time)
         }, { stamp.completeExceptionally(IllegalStateException("Encoder failed")) })
-        assertTrue("No hardware encoder", encoder.supportedCodecs.isNotEmpty())
+        assertTrue("No H.264 encoder", encoder.supportedCodecs.isNotEmpty())
         val factory = PeerConnectionFactory.builder().setVideoEncoderFactory(encoder)
-            .setVideoDecoderFactory(HardwareVideoDecoderFactory(egl.eglBaseContext)).createPeerConnectionFactory()
+            .setVideoDecoderFactory(DefaultVideoDecoderFactory(egl.eglBaseContext)).createPeerConnectionFactory()
         val observer = PeerEvents()
         val receiver = object : PeerEvents() {
             override fun onTrack(transceiver: RtpTransceiver) {

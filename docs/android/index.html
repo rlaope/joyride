@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OGDive for Android — setup and voice control</title>
+  <meta name="description" content="Build OGDive for ARM64 Android 13 or later. Set up OGDive Controls and start a voice session.">
+  <link rel="icon" href="../icon.svg">
+  <link rel="stylesheet" href="../brand/og.css">
+</head>
+<body>
+  <main>
+    <section class="og-hero">
+      <header class="og-bar">
+        <a class="og-logo" href="../"><img src="../brand/stickers/og-mark.png" alt="">OGDive<small>Android</small></a>
+        <nav class="og-nav" aria-label="Main">
+          <a href="../ios/">iPhone</a>
+          <a href="../mac/">Mac</a>
+          <a href="../android/" aria-current="page">Android</a>
+          <a class="og-repo" href="https://github.com/rlaope/ogdive">GitHub</a>
+        </nav>
+      </header>
+      <div class="og-board" aria-hidden="true"
+        data-stickers="og-yay-die:46:12:116:-10,og-key-die:89:18:104:9,og-heart-die:88:67:116:-6,name-d1-holo-sans:47:79:135:-9"
+        data-stickers-m="og-heart-die:80:40:106:8,og-key-die:2:75:106:-10"></div>
+      <div class="og-hero__copy">
+        <p class="og-label">Android 13+ · ARM64</p>
+        <h1 class="og-head og-title">Speak to ChatGPT on <span>Android.</span></h1>
+        <p class="og-prompt"><b>you ›</b>“Open Settings and turn on Dark Theme.”</p>
+        <p class="og-hero__lede">Run OGDive directly on your phone. Start a voice session, then watch OG-chan follow each tap and swipe.</p>
+        <div class="og-actions">
+          <a class="og-btn" href="#setup">Build the app</a>
+          <a class="og-btn og-btn--ghost" href="#voice">Set up voice</a>
+        </div>
+        <p class="og-hero__note">Requires Skydive access. No Mac needed during a session.</p>
+      </div>
+      <figure class="og-demo og-capture og-android">
+        <img src="../brand/android-setup.jpg" width="648" height="1440" alt="OGDive's opening screen with a foil pouch and a blue dot to drag">
+        <figcaption>Android 15 emulator · first launch</figcaption>
+      </figure>
+    </section>
+
+    <section class="og-section og-section--lit" id="setup">
+      <div class="og-split">
+        <div class="og-section__head og-reveal">
+          <p class="og-label">01 · Install</p>
+          <h2 class="og-head">Build the APK.</h2>
+          <p>Build the Android app from source. Screen sharing needs a compatible H.264 encoder. OGDive uses hardware encoding first and falls back to Android’s software encoder when available.</p>
+          <img src="../brand/stickers/og-key-die.png" alt="">
+        </div>
+        <div class="og-rows">
+          <div class="og-row og-reveal">
+            <span class="og-row__no">01</span>
+            <div><h3>Get the tools</h3>
+              <p>On your computer, install JDK 21 and Android SDK 37 with Platform Tools and Build Tools 37.0.0 or 36.0.0. Set <code>JAVA_HOME</code> and <code>ANDROID_HOME</code>. Put <code>adb</code> on your PATH.</p>
+              <pre><code>git clone https://github.com/rlaope/ogdive.git
+cd ogdive
+./gradlew :app:assembleDebug</code></pre>
+            </div>
+          </div>
+          <div class="og-row og-reveal" style="--k:1">
+            <span class="og-row__no">02</span>
+            <div><h3>Install on your phone</h3>
+              <p>Enable USB debugging, connect one ARM64 phone running Android 13 or later and approve your computer on the phone. The debug app appears as <b>OGDive Dev</b>.</p>
+              <pre><code>adb devices
+adb install -r app/build/outputs/apk/debug/app-debug.apk</code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="og-section" id="voice">
+      <div class="og-split">
+        <div class="og-section__head og-reveal">
+          <p class="og-label">02 · Voice</p>
+          <h2 class="og-head">Start on the phone.</h2>
+          <p>During a session, Android shares your screen and microphone audio with OpenAI. Close private apps first.</p>
+          <img src="../brand/stickers/og-hi-die.png" alt="">
+        </div>
+        <div class="og-rows">
+          <div class="og-row og-reveal"><span class="og-row__no">01</span>
+            <div><h3>Sign in</h3><p>Drag the blue dot to open the pouch. Tap Next and sign in with a ChatGPT account that has Skydive access.</p></div></div>
+          <div class="og-row og-reveal" style="--k:1"><span class="og-row__no">02</span>
+            <div><h3>Enable app access</h3><p>In Accessibility, turn on <b>OGDive Controls (Dev)</b>. On Samsung Galaxy, look under Installed apps. This lets OGDive interact with apps on your behalf.</p></div></div>
+          <div class="og-row og-reveal" style="--k:2"><span class="og-row__no">03</span>
+            <div><h3>Tap Start and speak</h3><p>Allow microphone and screen sharing when prompted. Wait for Listening and give one task. Return to OGDive and tap <b>Stop</b> to end sharing. Sessions also end after ten minutes.</p></div></div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="og-footer">
+    <div class="og-footer__word" lang="en">OG<span>Dive</span></div>
+    <div class="og-footer__pile"><div class="og-board" aria-hidden="true" data-stickers="og-cry-die:6:10:110:-12,og-panic-die:30:22:100:8,og-sleep-die:56:6:120:-5,og-ok-die:82:18:110:10"></div></div>
+    <p>OGDive is a fork of <a href="https://github.com/fundotinc/joyride">fundotinc/joyride</a> (MIT). Mascot: 오게짱 (OG-chan). <a href="https://github.com/rlaope/ogdive">Source on GitHub</a>. Not affiliated with OpenAI.</p>
+    <p class="og-credit">Stickers by 건호 (<a href="https://og-sticker2-cwut.2rami.dev/">OpenGateway Sticker Dept.</a>) · Sionic AI</p>
+  </footer>
+  <script src="../brand/og.js"></script>
+</body>
+</html>

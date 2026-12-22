@@ -16,14 +16,19 @@ const ENCODERS = {
   libx264: ['-c:v', 'libx264', '-preset', 'ultrafast', '-tune', 'zerolatency', '-profile:v', 'baseline'],
 };
 
-export function ffmpegArgs({ mjpegUrl, width, height, fps, encoder }) {
+export function ffmpegArgs({ mjpegUrl, mac = false, width, height, fps, encoder }) {
   return [
     '-hide_banner', '-loglevel', 'error', '-nostdin',
-    '-fflags', 'nobuffer', '-probesize', '32', '-analyzeduration', '0',
-    // WDA sends JPEGs as the screen changes (about 10 fps); stamp them as they
-    // arrive so the fps filter repeats pictures to a steady rate.
-    '-use_wallclock_as_timestamps', '1',
-    '-f', 'mjpeg', '-i', mjpegUrl,
+    ...(mac ? [
+      '-f', 'avfoundation', '-framerate', String(fps), '-capture_cursor', '0',
+      '-pixel_format', 'uyvy422', '-i', 'Capture screen 0:none',
+    ] : [
+      '-fflags', 'nobuffer', '-probesize', '32', '-analyzeduration', '0',
+      // WDA sends JPEGs as the screen changes (about 10 fps); stamp them as they
+      // arrive so the fps filter repeats pictures to a steady rate.
+      '-use_wallclock_as_timestamps', '1',
+      '-f', 'mjpeg', '-i', mjpegUrl,
+    ]),
     '-vf', `scale=${width}:${height},fps=${fps}`, '-pix_fmt', 'yuv420p',
     ...ENCODERS[encoder],
     // SkydiveVideo caps the sender at 1.5 Mbps. A short GOP stands in for
@@ -115,7 +120,7 @@ function startsUnit(nal) {
 /** Start encoding the WDA MJPEG stream at exactly width x height. Each access
  * unit reaches onAccessUnit with the STIME SEI stamped at the NTP ms it completed;
  * that ms is the frame id the Skydive server echoes back. */
-export function startVideo({ mjpegUrl, width, height, fps = 30, ffmpeg = 'ffmpeg', onAccessUnit, onError }) {
+export function startVideo({ mjpegUrl, mac = false, width, height, fps = 30, ffmpeg = 'ffmpeg', onAccessUnit, onError }) {
   const startNs = process.hrtime.bigint();
   const ntpBase = Date.now() + NTP_UNIX_OFFSET_MS;
   const encoders = Object.keys(ENCODERS);
@@ -138,7 +143,7 @@ export function startVideo({ mjpegUrl, width, height, fps = 30, ffmpeg = 'ffmpeg
   const run = (index) => {
     const encoder = encoders[index];
     const splitter = new AccessUnitSplitter(deliver);
-    const proc = spawn(ffmpeg, ffmpegArgs({ mjpegUrl, width, height, fps, encoder }),
+    const proc = spawn(ffmpeg, ffmpegArgs({ mjpegUrl, mac, width, height, fps, encoder }),
       { stdio: ['ignore', 'pipe', 'pipe'] });
     child = proc;
     let stderr = '';

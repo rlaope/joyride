@@ -226,7 +226,13 @@ export function createDispatch(device, {picture, inputWindow}) {
     if (phase === undefined) {
       const from = toPoints(p.from_x, p.from_y), to = toPoints(p.to_x, p.to_y);
       if (!from || !to || held) return false;
-      await device.drag(...from, ...to, DRAG_MS);
+      device.onPointer?.(...from, true);
+      if (!p.pointer_drag && device.scroll)
+        await device.scroll(...from, to[0]-from[0], to[1]-from[1]);
+      else {
+        device.onPointer?.(...to, false);
+        await device.drag(...from, ...to, DRAG_MS);
+      }
       return true;
     }
     const at = toPoints(p.x, p.y);
@@ -234,6 +240,7 @@ export function createDispatch(device, {picture, inputWindow}) {
     if (phase === 'down') {
       if (held || id <= lastId) return false;
       lastId = id;
+      device.onPointer?.(...at, true);
       held = {id, points:[at], at:Date.now()};
       return true;
     }
@@ -241,6 +248,7 @@ export function createDispatch(device, {picture, inputWindow}) {
     if (Date.now() - held.at > timing.input.skydiveHoldMs) { held = undefined; return false; }
     const last = held.points.at(-1);
     if (phase === 'move') {
+      device.onPointer?.(...at, false);
       if (at[0] !== last[0] || at[1] !== last[1]) held.points.push(at);
       return true;
     }
@@ -255,7 +263,13 @@ export function createDispatch(device, {picture, inputWindow}) {
 
   async function run(method, p) {
     switch (method) {
-      case 'skydive_cursor': return !!toPoints(p.x, p.y);
+      case 'skydive_cursor': {
+        const at = toPoints(p.x, p.y);
+        if (!at) return false;
+        device.onPointer?.(...at, false);
+        await device.move?.(...at);
+        return true;
+      }
       case 'skydive_label':
         console.error(`[Skydive] ${p.text}`);
         return true;
@@ -269,6 +283,7 @@ export function createDispatch(device, {picture, inputWindow}) {
       case 'click': {
         const at = toPoints(p.x, p.y);
         if (!at || held) return false;
+        device.onPointer?.(...at, true);
         if (p.mouse_button === 'right') await device.longPress(...at, TAP_HOLD_MS);
         else await device.tap(...at);
         return true;

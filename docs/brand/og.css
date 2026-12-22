@@ -1,14 +1,12 @@
-/* OGDive pages. Own look: an AI driving a phone. A lit phone screen is the hero, with a console wordmark,
-   sentence-case type and a pixel grid. OG-chan stickers by 건호 (OpenGateway Sticker Dept.,
-   https://og-sticker2-cwut.2rami.dev/) are stuck on and around the phone. */
+/* OGDive. OG-chan stickers by 건호 (OpenGateway Sticker Dept.). */
 @import url("https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800;900&family=Geist+Mono:wght@400;500;600;700&display=swap");
 @import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css");
 
 :root {
   --bg: #05070b; --surface: #0a0e15; --raised: #121825; --line: #222a3a; --line-hi: #2f3a52;
-  --ink: #b9c1d1; --ink-bright: #f1f4fa; --dim: #7a839a;
+  --ink: #b9c1d1; --ink-bright: #f1f4fa; --dim: #939fb6;
   --accent: #0085ff; --accent-soft: #8fb8ff; --cyan: #33cfe5;
-  --tap: #c8ff4d; /* the agent's finger: tap ripple, caret, live dots */
+  --tap: #c8ff4d; /* caret, live dots */
   --sans: "Pretendard Variable", "Geist", "Apple SD Gothic Neo", system-ui, sans-serif;
   --display: "Geist", "Pretendard Variable", "Apple SD Gothic Neo", sans-serif;
   --mono: "Geist Mono", ui-monospace, monospace;
@@ -39,7 +37,7 @@ code { font-family: var(--mono); font-size: .88em; color: var(--ink-bright); bac
 .og-nav a:hover, .og-nav a:focus-visible, .og-nav a[aria-current] { background: var(--raised); color: var(--ink-bright); }
 
 /* hero: copy left, lit phone right */
-.og-hero { position: relative; min-height: min(100svh, 940px); padding: 110px 5vw 72px; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); align-items: center; gap: 4vw; overflow: hidden; isolation: isolate; }
+.og-hero { position: relative; min-height: min(100svh, 940px); padding: 92px 5vw 36px; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); align-items: center; gap: 4vw; overflow: hidden; isolation: isolate; }
 .og-hero::before { content: ""; position: absolute; inset: 0; z-index: -2; background-image: var(--grid); background-size: 44px 44px; -webkit-mask-image: radial-gradient(ellipse 80% 70% at 70% 50%, #000 30%, transparent 80%); mask-image: radial-gradient(ellipse 80% 70% at 70% 50%, #000 30%, transparent 80%); }
 .og-hero::after { content: ""; position: absolute; z-index: -1; right: 6%; top: 50%; width: 44vw; height: 44vw; translate: 0 -50%; border-radius: 50%; background: radial-gradient(circle, rgba(0, 133, 255, .3), rgba(51, 207, 229, .08) 45%, transparent 70%); animation: og-breathe 7s ease-in-out infinite; }
 @keyframes og-breathe { 50% { opacity: .6; scale: .9; } }
@@ -49,7 +47,8 @@ code { font-family: var(--mono); font-size: .88em; color: var(--ink-bright); bac
 .og-word span::after { content: ""; position: absolute; left: 4%; right: 2%; bottom: -.07em; height: .06em; border-radius: 99px; background: linear-gradient(90deg, var(--accent), var(--cyan)); transform-origin: left; animation: og-underline 1.2s .3s var(--ease) both; }
 @keyframes og-underline { from { scale: 0 1; } }
 .og-word i { display: inline-block; width: .09em; height: .72em; margin: 0 0 .06em .08em; background: var(--tap); box-shadow: 0 0 18px var(--tap); animation: og-blink 1.05s steps(1) infinite; }
-.og-word--sm { font-size: clamp(60px, 8vw, 128px); }
+.og-title { margin-top: 16px; font-size: clamp(48px, 6.2vw, 92px); }
+.og-title span { color: var(--accent); }
 .og-prompt { font: 500 clamp(13px, 1.1vw, 15px)/1.5 var(--mono); color: var(--ink-bright); margin: 26px 0 0; padding: 10px 14px; border: 1px solid var(--line-hi); border-radius: 12px; background: rgba(10, 14, 21, .85); display: inline-block; max-width: 100%; }
 .og-prompt b { color: var(--tap); font-weight: 600; margin-right: 6px; }
 .og-hero__lede { font-size: clamp(16px, 1.35vw, 19px); color: var(--ink); margin: 20px 0 0; max-width: 32em; }
@@ -64,31 +63,22 @@ code { font-family: var(--mono); font-size: .88em; color: var(--ink-bright); bac
 .og-btn--ghost::after { content: none; }
 .og-btn--ghost:hover, .og-btn--ghost:focus-visible { background: var(--raised); box-shadow: none; }
 
-/* the phone */
-.og-stage { position: relative; z-index: 2; display: grid; place-items: center; min-height: 640px; }
-.og-phone { position: relative; width: min(300px, 70vw); aspect-ratio: 9 / 19; border-radius: 46px; padding: 11px; background: linear-gradient(150deg, #2b3446, #0d1119 40%, #1b2231); box-shadow: 0 0 0 1px #3a465f, 0 0 0 3px #0b0e14, 0 40px 90px rgba(0, 0, 0, .7), 0 0 120px rgba(0, 133, 255, .28); rotate: -4deg; animation: og-hover 8s ease-in-out infinite; }
-@keyframes og-hover { 50% { translate: 0 -12px; rotate: -2.5deg; } }
-.og-phone::before { content: ""; position: absolute; z-index: 3; top: 20px; left: 50%; width: 88px; height: 24px; translate: -50% 0; border-radius: 20px; background: #000; }
-.og-screen { position: relative; height: 100%; border-radius: 36px; overflow: hidden; background: radial-gradient(120% 70% at 50% 0%, #10294f, #070b14 65%); color: var(--ink-bright); padding: 52px 16px 18px; display: flex; flex-direction: column; gap: 12px; }
-.og-screen::after { content: ""; position: absolute; inset: -40% -10% auto; height: 40%; background: linear-gradient(180deg, transparent, rgba(143, 184, 255, .1), transparent); animation: og-scan 5s linear infinite; pointer-events: none; }
-@keyframes og-scan { to { translate: 0 360%; } }
-.og-status { display: flex; align-items: center; gap: 8px; font: 600 10px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--tap); }
-.og-status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--tap); box-shadow: 0 0 8px var(--tap); animation: og-blink 1.2s steps(1) infinite; }
-.og-bubble { align-self: flex-end; max-width: 86%; padding: 9px 12px; border-radius: 16px 16px 4px 16px; background: var(--accent); font: 500 12px/1.4 var(--sans); }
-.og-bubble--agent { align-self: flex-start; background: var(--raised); color: var(--ink); border-radius: 16px 16px 16px 4px; border: 1px solid var(--line-hi); }
-.og-field { display: flex; align-items: center; gap: 2px; padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .12); font: 500 12px/1.2 var(--mono); min-height: 38px; white-space: nowrap; overflow: hidden; }
-.og-field::after { content: ""; flex: none; width: 2px; height: 14px; background: var(--tap); animation: og-blink 1s steps(1) infinite; }
-.og-apps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: auto; }
-.og-app { aspect-ratio: 1; border-radius: 13px; background: var(--c, #1b2333); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18); transition: scale .25s var(--pop), filter .25s; }
-.og-app.is-hit { scale: .84; filter: brightness(1.5); }
-.og-finger { position: absolute; z-index: 4; left: 0; top: 0; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; background: rgba(200, 255, 77, .3); border: 2px solid var(--tap); box-shadow: 0 0 18px var(--tap); transition: translate .7s var(--ease); pointer-events: none; }
-.og-finger.is-tap::after { content: ""; position: absolute; inset: -2px; border-radius: 50%; border: 2px solid var(--tap); animation: og-ripple .6s ease-out; }
-@keyframes og-ripple { to { scale: 2.6; opacity: 0; } }
-.og-screen__qr { display: block; margin: 8px auto 0; width: 86%; aspect-ratio: 1; padding: 10px; border-radius: 18px; background: #fff; box-shadow: 0 0 40px rgba(51, 207, 229, .35); }
-.og-screen__qr img { display: block; width: 100%; height: 100%; }
-.og-screen__cap { text-align: center; font: 600 11px/1.4 var(--mono); color: var(--ink); margin: 0; }
-/* a sticker pressed onto the phone glass */
-.og-glass { position: absolute; z-index: 5; pointer-events: none; filter: drop-shadow(0 8px 14px rgba(0, 0, 0, .55)); }
+/* The real Simulator clip includes the phone frame. Keep stickers off the controls. */
+.og-demo { position: relative; z-index: 4; margin: 0; justify-self: center; width: min(100%, clamp(260px, calc((100svh - 214px) * .5625), 390px)); }
+.og-demo video { display: block; width: 100%; height: auto; aspect-ratio: 9 / 16; background: var(--surface); border-radius: 24px; box-shadow: 0 0 0 1px var(--line-hi), 0 24px 70px #0009; }
+.og-demo video:fullscreen { border-radius: 0; }
+.og-demo figcaption { display: grid; justify-items: center; gap: 8px; margin-top: 14px; color: var(--ink); font: 500 12px/1.4 var(--mono); text-align: center; }
+.og-android { width: min(100%, clamp(230px, calc((100svh - 184px) * .45), 340px)); }
+.og-capture img { display: block; width: 100%; height: auto; border-radius: 24px; box-shadow: 0 0 0 1px var(--line-hi), 0 24px 70px #0009; }
+.og-sound, .og-copy { border: 1px solid var(--line-hi); border-radius: 10px; padding: 8px 14px; font: 600 12px/1.4 var(--mono); color: var(--cyan); background: var(--surface); cursor: pointer; }
+.og-sound:hover, .og-copy:hover { color: var(--ink-bright); background: var(--raised); }
+.og-sound::before { content: "▶"; margin-right: 8px; }
+.og-sound.is-audible::before { content: none; }
+kbd { font-family: var(--mono); color: var(--ink-bright); }
+pre { position: relative; margin: 14px 0 0; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+pre code { display: block; padding: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 500 13px/1.65 var(--mono); background: transparent; }
+pre:has(.og-copy) { padding-right: 92px; }
+.og-copy { position: absolute; right: 7px; top: 7px; padding: 8px 12px; }
 
 /* sticker board: drag & throw */
 .og-board { position: absolute; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; }
@@ -105,20 +95,11 @@ code { font-family: var(--mono); font-size: .88em; color: var(--ink-bright); bac
 .og-section__head img { width: 116px; rotate: -8deg; filter: drop-shadow(0 10px 16px rgba(0, 0, 0, .5)); animation: og-wobble 5s ease-in-out infinite; }
 @keyframes og-wobble { 50% { rotate: 4deg; translate: 0 -6px; } }
 
-/* the dive loop: read, tap, type, swipe */
-.og-loop { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.og-step { position: relative; padding: 26px 24px 24px; border-radius: 22px; background: var(--raised); border: 1px solid var(--line); overflow: hidden; transition: border-color .3s, translate .4s var(--pop); }
-.og-step:hover { border-color: var(--line-hi); translate: 0 -4px; }
-.og-step::before { content: ""; position: absolute; inset: 0; background: radial-gradient(60% 80% at 100% 0%, rgba(0, 133, 255, .16), transparent 70%); pointer-events: none; }
-.og-step__verb { font: 900 clamp(40px, 4.2vw, 60px)/1 var(--display); letter-spacing: -.05em; color: var(--ink-bright); margin: 0; }
-.og-step__verb small { display: block; font: 600 12px/1 var(--mono); letter-spacing: .06em; color: var(--tap); margin-bottom: 12px; }
-.og-step p { position: relative; margin: 12px 0 0; max-width: 22em; }
-.og-step img { position: absolute; right: 12px; top: 12px; width: 76px; rotate: 9deg; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .45)); transition: rotate .4s var(--pop), scale .4s var(--pop); }
-.og-step:hover img { rotate: -6deg; scale: 1.12; }
-
 /* rows: one per path, or one per after-install step */
 .og-rows { display: grid; border-top: 1px solid var(--line); }
 .og-row { position: relative; display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 24px; align-items: center; padding: 28px 8px; border-bottom: 1px solid var(--line); color: inherit; text-decoration: none; transition: background .3s, padding .4s var(--ease); }
+.og-row:not(a) { grid-template-columns: 40px minmax(0, 1fr); align-items: start; }
+.og-row:not(a) .og-row__no { padding-top: 10px; }
 a.og-row:hover, a.og-row:focus-visible { background: linear-gradient(90deg, rgba(0, 133, 255, .12), transparent 70%); padding-left: 20px; }
 .og-row__no { font: 700 13px/1 var(--mono); color: var(--tap); }
 .og-row h3 { font: 800 clamp(24px, 2.4vw, 34px)/1.1 var(--display); letter-spacing: -.03em; color: var(--ink-bright); margin: 0 0 6px; }
@@ -159,42 +140,44 @@ a.og-row:hover, a.og-row:focus-visible { background: linear-gradient(90deg, rgba
 .og-footer p { font: 400 12px/1.7 var(--mono); letter-spacing: .02em; color: var(--dim); margin: 8px auto 0; max-width: 1320px; }
 .og-footer a { color: var(--ink); }
 
-/* cursor: arrow + OG-chan's face peeks out of a small slot next to the pointer (desktop mouse) */
-@media (hover: hover) and (pointer: fine) { html.has-cursor, html.has-cursor a, html.has-cursor button, html.has-cursor .og-sticker { cursor: none; } }
-.og-cursor { position: fixed; z-index: 1000; left: 0; top: 0; width: 26px; height: 31px; pointer-events: none; opacity: 0; transition: opacity .2s, scale .24s var(--ease), rotate .24s var(--ease); transform-origin: 6px 4px; rotate: 7deg; }
-.og-cursor svg { display: block; width: 100%; height: 100%; }
-.og-cursor.is-on { opacity: 1; }
-.og-cursor.is-live { scale: 1.18; rotate: -1deg; }
-.og-cursor path { fill: var(--ink-bright); stroke: var(--accent); stroke-width: 1.6; stroke-linejoin: round; }
-.og-peek { position: fixed; z-index: 999; left: 0; top: 0; width: 64px; height: 52px; pointer-events: none; overflow: hidden; }
-.og-peek img { position: absolute; left: 0; top: 0; width: 64px; height: auto; transform: translateY(100%) rotate(14deg); transform-origin: 50% 100%; transition: transform .42s var(--pop); filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .45)); }
-.og-peek.is-out img { transform: translateY(0) rotate(-4deg); }
-.og-peek.is-big img { transform: translateY(-6%) rotate(-10deg) scale(1.06); }
-.og-peek::after { content: ""; position: absolute; left: 4px; right: 4px; bottom: 0; height: 3px; border-radius: 3px; background: var(--tap); box-shadow: 0 0 8px var(--tap); opacity: 0; transition: opacity .2s; }
-.og-peek.is-out::after { opacity: 1; }
-/* touch keeps the larger tap face */
-html:not(.has-cursor) .og-peek { width: 128px; height: 104px; }
-html:not(.has-cursor) .og-peek img { width: 128px; }
+/* The pointer shares its artwork and tip with the native Mac preview. */
+@media (hover: hover) and (pointer: fine) {
+  html.has-cursor, html.has-cursor :is(a, button, .og-sticker, .og-peel__grab) { cursor: none; }
+}
+.og-cursor { position: fixed; z-index: 1000; left: 0; top: 0; width: 52px; height: 65px; pointer-events: none; }
+.og-cursor img { position: absolute; inset: 0; width: 100%; opacity: 0; }
+.og-cursor:not(.is-moving, .is-down) .rest, .og-cursor.is-moving:not(.is-down) .move, .og-cursor.is-down .click { opacity: 1; }
 
 @media (max-width: 960px) {
-  .og-hero { grid-template-columns: 1fr; padding-top: 96px; gap: 8px; }
-  .og-hero::after { right: -30%; top: 74%; width: 130vw; height: 130vw; }
+  .og-logo small { display: none; }
   .og-split { grid-template-columns: 1fr; gap: 36px; }
   .og-section__head { position: static; }
   .og-qrs { grid-template-columns: 1fr; gap: 34px; max-width: 420px; }
 }
 @media (max-width: 743px) {
   .og-bar { padding: 16px 5vw; }
-  .og-logo small { display: none; }
+  .og-nav .og-repo { display: none; }
+  .og-hero { grid-template-columns: minmax(0, 1fr); padding-top: 88px; gap: 28px; }
+  .og-hero::after { right: -30%; top: 74%; width: 130vw; height: 130vw; }
+  .og-title { font-size: clamp(42px, 10vw, 64px); }
+  .og-demo { width: min(77vw, 350px); }
+  .og-hero > .og-board { display: none; }
+  .og-actions { gap: 8px; margin-top: 20px; }
+  .og-btn { padding: 12px 16px; font-size: 14px; }
+  .og-hero__note { margin-top: 16px; }
   .og-nav a { padding: 9px 12px; font-size: 12px; }
   .og-section { padding: 72px 5vw; }
-  .og-loop { grid-template-columns: 1fr; }
-  .og-row { grid-template-columns: 30px minmax(0, 1fr); gap: 12px; padding: 24px 4px; }
+  .og-row, .og-row:not(a) { grid-template-columns: 30px minmax(0, 1fr); gap: 12px; padding: 24px 4px; }
   .og-row__face { position: absolute; right: 0; top: 12px; width: 54px; }
-  .og-row h3 { padding-right: 60px; }
+  a.og-row h3 { padding-right: 60px; }
   .og-row__go { display: none; }
-  .og-stage { min-height: 560px; }
-  .og-phone { width: min(250px, 66vw); }
+  pre:has(.og-copy) { padding: 12px; }
+  .og-copy { position: static; display: block; margin: 10px 0 0 auto; }
+}
+@media (max-width: 380px) {
+  .og-logo { font-size: 16px; gap: 5px; }
+  .og-nav a { padding: 9px 7px; font-size: 11px; }
+  .og-btn { padding-inline: 12px; font-size: 13px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition-duration: 0s !important; }

@@ -59,7 +59,7 @@ internal class SkydiveVideo(context: EglBase.Context,
         }
     }
 
-    private val factory = HardwareVideoEncoderFactory(context, false, false)
+    private val factory = PlatformAvcEncoderFactory.preferHardware(context)
     private val start = System.nanoTime()
     private val ntp = System.currentTimeMillis() + 2_208_988_800_000L
     override fun getSupportedCodecs() = factory.supportedCodecs.filter { it.name == "H264" }.toTypedArray()

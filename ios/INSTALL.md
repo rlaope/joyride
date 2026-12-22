@@ -61,11 +61,13 @@ If no iPhone is attached, it stops with `No iPhone found. Connect it by USB, unl
 ## 5. Run a task
 
 ```sh
-cd ios/host && npm i      # once
-node ios/host/src/cli.mjs --udid <UDID> --task "Open Settings and turn on Dark Mode"
+npm ci --prefix ios/host  # once, from the repository root
+node ios/host/src/cli.mjs --udid YOUR_UDID --preview --task "Open Settings and turn on Dark Mode"
 ```
 
-See `ios/README.md` for sign-in, usage and limits.
+Replace `YOUR_UDID` with the connected iPhone’s identifier. A typed task starts screen sharing with OpenAI immediately. OG-chan tracks the agent in the Mac preview. Choose **Stop** or press **Ctrl-C** to end the session.
+
+For [local English dictation](README.md#english-dictation), install the optional voice tools and run `node ios/host/src/cli.mjs --udid YOUR_UDID --voice`. Check the transcript and click **Start on iPhone**. See [the host guide](README.md) for sign-in and limits.
 
 ## Every 7 days: refresh
 
