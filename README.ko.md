@@ -38,7 +38,7 @@ ios/host/setup-voice.sh
 </details>
 
 1. **계산기**를 열고 민감한 창은 닫으세요. Finder에서 **OGDive.command**를 더블클릭하고 **This Mac**을 선택합니다.
-2. **Listening…**이 뜨면 “Use Calculator to add seventeen and twenty-five.”라고 말하세요.
+2. **Listening…** 표시가 뜨면 “Use Calculator to add seventeen and twenty-five.”라고 말하세요.
 3. 받아쓴 문장을 확인하고 **Start on Mac**을 누르세요. 이때부터 화면 전체가 OpenAI에 공유되고 마우스와 키보드 제어가 시작됩니다.
 4. 계산기에 **42**가 표시되면 **Esc**로 종료하세요. [실제 실행 화면](docs/brand/mac-calculator.png)
 
@@ -71,7 +71,7 @@ Mac에서 WebDriverAgent를 통해 탭과 스와이프를 보냅니다.
 ## Android
 
 1. [APK를 빌드하고 설치](DEVELOPMENT.md#android-build)하세요. 파란 점을 끌어 포장을 열고 ChatGPT에 로그인합니다.
-2. **Enable app access**를 누르고 접근성 설정에서 **OGDive Controls** 또는 **OGDive Controls (Dev)**를 켜세요. 갤럭시에서는 **설치된 앱**에 있습니다.
+2. **Enable app access**를 누르고 접근성 설정에서 **OGDive Controls** 또는 **OGDive Controls (Dev)** 항목을 켜세요. 갤럭시에서는 **설치된 앱**에 있습니다.
 3. **Start**를 누르면 화면과 마이크 소리가 OpenAI에 공유됩니다. **Listening**이 뜨면 할 일을 말하세요.
 4. 앱으로 돌아와 **Stop**을 누르세요. 10분이 지나면 자동으로 종료됩니다.
 
